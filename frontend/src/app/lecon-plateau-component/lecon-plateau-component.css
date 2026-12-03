@@ -1,0 +1,14 @@
+.plateau-wrapper {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+/* taille en pixels obligatoire pour chessground */
+.plateau-conteneur {
+  width: 480px;
+  height: 480px;
+  max-width: 90vw;
+  max-height: 90vw;
+  flex-shrink: 0;
+}

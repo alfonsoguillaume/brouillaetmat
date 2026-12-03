@@ -1,8 +1,55 @@
-<div class="page-bientot">
-  <div class="carte">
-    <div class="icone">♟️</div>
+<div class="page-premiers-pas">
+  @if (!lecon()) {
     <h2>Premiers pas</h2>
-    <p>Cette page arrive bientôt. Tu apprendras à reconnaître les pièces, à les placer et à les déplacer.</p>
-    <a routerLink="/jouer" class="btn-primary">Retour à Jouer</a>
-  </div>
+    <p class="intro">Apprends les pièces et leurs déplacements, une leçon à la fois.</p>
+
+    <div class="liste-lecons">
+      @for (l of lecons; track l.id) {
+        <button type="button" class="carte-lecon" (click)="ouvrir(l)">
+          <span class="icone-lecon">{{ l.icone }}</span>
+          <span class="titre-lecon">{{ l.titre }}</span>
+          <span class="resume-lecon">{{ l.resume }}</span>
+        </button>
+      }
+    </div>
+
+    <a routerLink="/jouer" class="retour">Retour à Jouer</a>
+  } @else if (lecon(); as l) {
+    <h2>{{ l.icone }} {{ l.titre }}</h2>
+
+    <div class="explication">
+      @for (paragraphe of l.explication; track $index) {
+        <p>{{ paragraphe }}</p>
+      }
+    </div>
+
+    @if (exercice(); as e) {
+      <p class="compteur">Exercice {{ numero() + 1 }} sur {{ l.exercices.length }}</p>
+      <p class="consigne">{{ e.consigne }}</p>
+
+      <div class="zone-plateau" [class.zone-reussie]="reussi()">
+        <app-lecon-plateau [exercice]="e" (resultat)="onResultat($event)"></app-lecon-plateau>
+
+        @if (reussi()) {
+          <div class="bandeau-reussite" role="status">
+            <span class="coche">✔</span>
+            <span>Bravo !</span>
+          </div>
+        }
+      </div>
+
+      @if (reussi()) {
+        @if (estDernier()) {
+          <p class="fin-lecon">Leçon terminée !</p>
+          <button type="button" class="btn-primary" (click)="retourListe()">Retour aux leçons</button>
+        } @else {
+          <button type="button" class="btn-primary" (click)="suivant()">Exercice suivant</button>
+        }
+      } @else {
+        <p class="message" aria-live="polite">{{ message() }}</p>
+      }
+    }
+
+    <button type="button" class="retour retour-bouton" (click)="retourListe()">Toutes les leçons</button>
+  }
 </div>
