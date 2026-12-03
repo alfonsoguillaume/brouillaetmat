@@ -1,10 +1,13 @@
 import {API_URL} from '../api.config';
 import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {tap} from 'rxjs/operators';
+import {Router} from '@angular/router';
+import {Observable, throwError} from 'rxjs';
+import {finalize, map, shareReplay, tap} from 'rxjs/operators';
 
 interface LoginResponse {
   token: string;
+  refresh_token?: string;
 }
 
 interface MeResponse {
@@ -16,6 +19,7 @@ interface MeResponse {
 @Injectable({providedIn: 'root'})
 export class AuthService {
   private http = inject(HttpClient);
+  private router = inject(Router);
 
   private apiUrl = `${API_URL}/api`;
 
@@ -54,11 +58,53 @@ export class AuthService {
   login(email: string, password: string) {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, {email, password}).pipe(
       tap((response) => {
-        localStorage.setItem('token', response.token);
+        this.enregistrerJetons(response);
         this.loggedIn.set(true);
         this.chargerProfil();
       })
     );
+  }
+
+  private enregistrerJetons(reponse: LoginResponse): void {
+    localStorage.setItem('token', reponse.token);
+    if (reponse.refresh_token) {
+      localStorage.setItem('refresh_token', reponse.refresh_token);
+    }
+  }
+
+  // Demande un nouveau jeton avec le jeton de renouvellement.
+  // Un seul renouvellement à la fois : le jeton ne sert qu'une fois, donc
+  // les requêtes qui échouent en même temps partagent la même demande.
+  private renouvellement$: Observable<string> | null = null;
+
+  rafraichir(): Observable<string> {
+    if (this.renouvellement$) {
+      return this.renouvellement$;
+    }
+
+    const refreshToken = localStorage.getItem('refresh_token');
+    if (!refreshToken) {
+      return throwError(() => new Error('Pas de jeton de renouvellement'));
+    }
+
+    this.renouvellement$ = this.http
+      .post<LoginResponse>(`${this.apiUrl}/token/refresh`, {refresh_token: refreshToken})
+      .pipe(
+        tap((reponse) => this.enregistrerJetons(reponse)),
+        map((reponse) => reponse.token),
+        finalize(() => (this.renouvellement$ = null)),
+        shareReplay({bufferSize: 1, refCount: true})
+      );
+
+    return this.renouvellement$;
+  }
+
+  // Le renouvellement a échoué : on déconnecte et on renvoie vers la connexion
+  sessionExpiree(): void {
+    this.logout();
+    this.router.navigate(['/connexion'], {
+      state: {messageSession: 'Ta session a expiré. Reconnecte-toi pour continuer.'},
+    });
   }
 
   chargerProfil(): void {
@@ -76,7 +122,13 @@ export class AuthService {
   }
 
   logout(): void {
+    // on supprime aussi le jeton de renouvellement côté serveur
+    const refreshToken = localStorage.getItem('refresh_token');
+    if (refreshToken) {
+      this.http.post(`${this.apiUrl}/token/invalider`, {refresh_token: refreshToken}).subscribe({error: () => {}});
+    }
     localStorage.removeItem('token');
+    localStorage.removeItem('refresh_token');
     this.loggedIn.set(false);
     this.roles.set([]);
     this.pseudo.set(null);

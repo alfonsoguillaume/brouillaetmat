@@ -16,7 +16,8 @@ export class ConnexionComponent {
 
   email: string = '';
   password: string = '';
-  messageErreur: string = '';
+  // message de session expirée envoyé par l'intercepteur
+  messageErreur: string = history.state?.messageSession ?? '';
   // message envoyé par la page d'inscription
   messageSucces: string = history.state?.messageInscription ?? '';
   afficherMotDePasse: boolean = false;

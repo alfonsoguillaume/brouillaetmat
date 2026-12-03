@@ -36,6 +36,17 @@ security:
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
 
+        # renouvellement du jeton : placé AVANT le firewall api, sinon le jeton expiré
+        # envoyé avec la demande serait refusé avant d'arriver ici
+        refresh:
+            pattern: ^/api/token/refresh
+            stateless: true
+            provider: app_user_provider
+            # un membre bloqué ne peut pas renouveler son jeton
+            user_checker: App\Security\UtilisateurChecker
+            refresh_jwt:
+                check_path: /api/token/refresh
+
         api:
             pattern: ^/api
             stateless: true
@@ -46,6 +57,7 @@ security:
     access_control:
         - { path: ^/api/inscription, roles: PUBLIC_ACCESS }
         - { path: ^/api/login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/token, roles: PUBLIC_ACCESS }
         - { path: ^/api/profil/confirmer-email, roles: PUBLIC_ACCESS }
         - { path: ^/api/mot-de-passe-oublie, roles: PUBLIC_ACCESS }
         - { path: ^/api/reinitialiser-mot-de-passe, roles: PUBLIC_ACCESS }

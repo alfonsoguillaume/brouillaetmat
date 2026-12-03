@@ -1,0 +1,16 @@
+gesdinet_jwt_refresh_token:
+    refresh_token_class: App\Entity\RefreshToken
+    # durée d'un jeton de renouvellement : 7 jours
+    ttl: 604800
+    # un jeton ne sert qu'une fois : chaque renouvellement en donne un nouveau
+    single_use: true
+    # au bout de 30 jours, il faut se reconnecter quoi qu'il arrive
+    max_session_lifetime: 2592000
+    # en base, on garde seulement l'empreinte du jeton (pas le jeton lui-même)
+    hash_tokens:
+        enabled: true
+        accept_stored_in_the_clear: false
+    # détection de réutilisation : désactivée, bug de la version 3.0.0 du bundle
+    # (erreur "dépendance sur un service inexistant"), à réactiver si corrigé
+    # au plus 5 appareils connectés en même temps
+    max_tokens_per_user: 5
