@@ -7,7 +7,8 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
-  ViewChild
+  ViewChild,
+  signal
 } from '@angular/core';
 import {Chessground} from '@lichess-org/chessground';
 import type {Api} from '@lichess-org/chessground/api';
@@ -102,7 +103,7 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
   }
 
   // choix de la pièce quand un pion arrive au bout (null = pas de choix en cours)
-  choixPromotion: { from: Key; to: Key } | null = null;
+  choixPromotion = signal<{ from: Key; to: Key } | null>(null);
 
   private onDeplacement(orig: Key, dest: Key): void {
     // pion qui arrive sur la dernière rangée : on demande la pièce
@@ -110,7 +111,7 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
       .moves({verbose: true})
       .some(c => c.from === orig && c.to === dest && c.promotion);
     if (estPromotion) {
-      this.choixPromotion = {from: orig, to: dest};
+      this.choixPromotion.set({from: orig, to: dest});
       return;
     }
 
@@ -119,11 +120,12 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
 
   // clic sur une des 4 pièces proposées
   choisirPromotion(piece: string): void {
-    if (!this.choixPromotion) {
+    const choix = this.choixPromotion();
+    if (!choix) {
       return;
     }
-    const {from, to} = this.choixPromotion;
-    this.choixPromotion = null;
+    const {from, to} = choix;
+    this.choixPromotion.set(null);
     this.jouer(from, to, piece);
   }
 

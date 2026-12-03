@@ -1,7 +1,7 @@
 <div class="plateau-wrapper">
   <div class="plateau-conteneur" #boardElement></div>
 
-  @if (choixPromotion) {
+  @if (choixPromotion()) {
     <div class="promotion">
       <p>Choisis la pièce :</p>
       <button type="button" (click)="choisirPromotion('q')" title="Dame">{{ jeSuisBlanc ? '♕' : '♛' }}</button>
