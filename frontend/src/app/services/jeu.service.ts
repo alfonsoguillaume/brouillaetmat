@@ -73,10 +73,6 @@ export class JeuService {
     return this.http.post<PartieActive>(`${this.apiUrl}/${id}/coup`, {from, to, promotion});
   }
 
-  terminerPartie(id: number, resultat: 'blanc' | 'noir' | 'nul') {
-    return this.http.post<{ message: string; resultat: string }>(`${this.apiUrl}/${id}/terminer`, {resultat});
-  }
-
   tempsEcoule(id: number) {
     return this.http.post<PartieActive>(`${this.apiUrl}/${id}/temps-ecoule`, {});
   }

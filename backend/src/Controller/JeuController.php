@@ -540,9 +540,35 @@ class JeuController extends AbstractController
             $partie->setDernierSignalNoir($maintenant);
         }
 
-        $em->flush();
+        // fin de partie décidée par le serveur (mat, pat, nulle), jamais par le navigateur
+        $fin = $this->resultatFinDePartie($echiquier, $coups, $maCouleur);
+        if ($fin !== null) {
+            $this->marquerTerminee($partie, $fin, $em);
+        } else {
+            $em->flush();
+        }
 
         return $this->json($this->formaterPartie($partie, $moi));
+    }
+
+    // Regarde si la partie est finie après le coup. Renvoie 'blanc', 'noir', 'nul' ou null.
+    private function resultatFinDePartie(Chess $echiquier, array $coups, string $joueurDuCoup): ?string
+    {
+        if ($echiquier->inCheckmate()) {
+            return $joueurDuCoup;
+        }
+        if ($echiquier->inDraw()) {
+            return 'nul';
+        }
+
+        // la répétition de position a besoin de l'historique : on rejoue la partie depuis le début
+        $rejoue = new Chess();
+        foreach ($coups as $san) {
+            if ($rejoue->move($san) === null) {
+                return null;
+            }
+        }
+        return $rejoue->inThreefoldRepetition() ? 'nul' : null;
     }
 
     // signal de présence, dit "je suis là". Met à jour le signal de sa propre couleur seulement
@@ -659,10 +685,8 @@ class JeuController extends AbstractController
         return $this->json($this->formaterPartie($partie, $moi));
     }
 
-    // Marque une partie terminée (mat/pat/nul détecté côté Angular, pas revérifié ici)
-    // Pas supprimée tout de suite, le 2e joueur doit voir le résultat avant
-    // (supprimée seulement quand les 2 ont fermé le message)
-    // appelée 2x sans problème: si déjà terminee, renvoie juste l'état actuel
+    // Ne termine plus rien : le serveur termine la partie dans jouerCoup().
+    // Renvoie l'état si la partie est déjà terminée, sinon refuse (409).
     #[Route('/api/jeu/{id<\d+>}/terminer', name: 'api_jeu_terminer', methods: ['POST'])]
     public function terminer(int $id, Request $request, EntityManagerInterface $em): JsonResponse
     {
@@ -684,14 +708,7 @@ class JeuController extends AbstractController
             return $this->json($this->formaterPartie($partie, $moi));
         }
 
-        $data = json_decode($request->getContent(), true);
-        $resultat = $data['resultat'] ?? null;
-        if (!in_array($resultat, ['blanc', 'noir', 'nul'], true)) {
-            return $this->json(['message' => 'Résultat invalide.'], 400);
-        }
-
-        $this->marquerTerminee($partie, $resultat, $em);
-
-        return $this->json($this->formaterPartie($partie, $moi));
+        // le résultat ne vient plus du navigateur : le serveur termine la partie lui-même après chaque coup
+        return $this->json(['message' => 'La fin de partie est décidée par le serveur.'], 409);
     }
 }

@@ -346,16 +346,8 @@ export class JouerComponent implements OnInit, OnDestroy {
 
     this.jeuService.jouerCoup(this.maPartie.id, evenement.from, evenement.to, evenement.promotion).subscribe({
       next: () => {
-        // fin de partie signalée qu'une fois le coup bien enregistré,
-        // sinon risque de perdre le dernier coup
-        if (evenement.finPartie) {
-          this.jeuService.terminerPartie(this.maPartie!.id, evenement.finPartie.resultat).subscribe({
-            next: () => this.chargerMaPartie(false),
-            error: () => this.chargerMaPartie(false),
-          });
-        } else {
-          this.chargerMaPartie(false);
-        }
+        // le serveur a déjà terminé la partie si besoin, on recharge l'état
+        this.chargerMaPartie(false);
       },
       error: () => {
         this.chargerMaPartie(false);
@@ -369,11 +361,8 @@ export class JouerComponent implements OnInit, OnDestroy {
     if (!this.maPartie) {
       return;
     }
-    // appelée 2x sans problème, même si l'adversaire l'a déjà signalé
-    this.jeuService.terminerPartie(this.maPartie.id, evenement.resultat).subscribe({
-      next: () => this.chargerMaPartie(false),
-      error: () => this.chargerMaPartie(false),
-    });
+    // le serveur a déjà terminé la partie, on recharge juste l'état
+    this.chargerMaPartie(false);
   }
 
   // ---------- Affichage du résultat (état serveur, visible même après rechargement) ----------
