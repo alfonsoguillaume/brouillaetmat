@@ -69,8 +69,8 @@ export class JeuService {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`);
   }
 
-  jouerCoup(id: number, fen: string, coup: string) {
-    return this.http.post<PartieActive>(`${this.apiUrl}/${id}/coup`, {fen, coup});
+  jouerCoup(id: number, from: string, to: string, promotion: string) {
+    return this.http.post<PartieActive>(`${this.apiUrl}/${id}/coup`, {from, to, promotion});
   }
 
   terminerPartie(id: number, resultat: 'blanc' | 'noir' | 'nul') {

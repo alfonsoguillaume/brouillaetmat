@@ -6,6 +6,7 @@ use App\Entity\Classement;
 use App\Entity\Partie;
 use App\Entity\Utilisateur;
 use Doctrine\ORM\EntityManagerInterface;
+use PChess\Chess\Chess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -188,6 +189,9 @@ class JeuController extends AbstractController
         return $em->getRepository(Partie::class)->createQueryBuilder('p')
             ->where('(p.joueur_blanc_id = :u OR p.joueur_noir_id = :u)')
             ->andWhere('p.statut IN (:statuts)')
+            // une partie terminée que j'ai déjà fermée ne m'est plus montrée
+            ->andWhere('NOT (p.statut = :fin AND ((p.joueur_blanc_id = :u AND p.fermee_par_blanc = true) OR (p.joueur_noir_id = :u AND p.fermee_par_noir = true)))')
+            ->setParameter('fin', 'terminee')
             ->setParameter('u', $utilisateur)
             ->setParameter('statuts', ['en_attente', 'en_cours', 'terminee', 'refusee'])
             ->getQuery()
@@ -434,15 +438,24 @@ class JeuController extends AbstractController
             return $this->json(['message' => 'Impossible d\'annuler une partie en cours.'], 409);
         }
 
-        // cas 4 : nettoyage d'une partie terminée
-        $em->remove($partie);
+        // cas 4 : je ferme le résultat. Je note seulement MA fermeture,
+        // l'adversaire garde le résultat jusqu'à ce qu'il ferme aussi.
+        if ($partie->getJoueurBlancId()?->getId() === $moi->getId()) {
+            $partie->setFermeeParBlanc(true);
+        } else {
+            $partie->setFermeeParNoir(true);
+        }
+
+        if ($partie->isFermeeParBlanc() && $partie->isFermeeParNoir()) {
+            $em->remove($partie);
+        }
         $em->flush();
 
         return $this->json(['message' => 'Supprimée.']);
     }
 
-    // Joue un coup. Règles déjà validées côté Angular (chess.js),
-    // ici on vérifie juste que c'est le bon tour
+    // Joue un coup. Le navigateur envoie seulement départ, arrivée (et promotion).
+    // Le serveur rejoue le coup sur SA position : coup interdit = refusé
     #[Route('/api/jeu/{id<\d+>}/coup', name: 'api_jeu_jouer_coup', methods: ['POST'])]
     public function jouerCoup(int $id, Request $request, EntityManagerInterface $em): JsonResponse
     {
@@ -470,8 +483,20 @@ class JeuController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
-        if (empty($data['fen']) || empty($data['coup'])) {
+        $depart = $data['from'] ?? null;
+        $arrivee = $data['to'] ?? null;
+        $promotion = $data['promotion'] ?? null;
+        $caseValide = static fn ($c) => is_string($c) && preg_match('/^[a-h][1-8]$/', $c) === 1;
+        if (!$caseValide($depart) || !$caseValide($arrivee)
+            || ($promotion !== null && !in_array($promotion, ['q', 'r', 'b', 'n'], true))) {
             return $this->json(['message' => 'Coup invalide.'], 400);
+        }
+
+        // position gardée par le serveur, jamais celle du navigateur
+        $echiquier = new Chess($partie->getFen());
+        $coupJoue = $echiquier->move(['from' => $depart, 'to' => $arrivee, 'promotion' => $promotion]);
+        if ($coupJoue === null) {
+            return $this->json(['message' => 'Coup interdit.'], 400);
         }
 
         // temps réel écoulé depuis le dernier coup, déduit du chrono de celui qui joue
@@ -501,9 +526,9 @@ class JeuController extends AbstractController
         }
 
         $coups = $partie->getCoups() ?? [];
-        $coups[] = $data['coup'];
+        $coups[] = $coupJoue->san;
 
-        $partie->setFen($data['fen']);
+        $partie->setFen($echiquier->fen());
         $partie->setCoups($coups);
         $partie->setTrait($maCouleur === 'blanc' ? 'noir' : 'blanc');
         $partie->setDernierCoupLe($maintenant);

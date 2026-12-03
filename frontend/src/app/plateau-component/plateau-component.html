@@ -1,3 +1,13 @@
 <div class="plateau-wrapper">
   <div class="plateau-conteneur" #boardElement></div>
+
+  @if (choixPromotion) {
+    <div class="promotion">
+      <p>Choisis la pièce :</p>
+      <button type="button" (click)="choisirPromotion('q')" title="Dame">{{ jeSuisBlanc ? '♕' : '♛' }}</button>
+      <button type="button" (click)="choisirPromotion('r')" title="Tour">{{ jeSuisBlanc ? '♖' : '♜' }}</button>
+      <button type="button" (click)="choisirPromotion('b')" title="Fou">{{ jeSuisBlanc ? '♗' : '♝' }}</button>
+      <button type="button" (click)="choisirPromotion('n')" title="Cavalier">{{ jeSuisBlanc ? '♘' : '♞' }}</button>
+    </div>
+  }
 </div>

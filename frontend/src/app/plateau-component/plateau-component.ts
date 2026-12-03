@@ -34,7 +34,7 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
   @Input() monTour: boolean = false;
 
   // coup + fin de partie dans le même évènement, pour éviter que les 2 requêtes se chevauchent
-  @Output() coupJoue = new EventEmitter<{ fen: string; coup: string; finPartie: ResultatFin | null }>();
+  @Output() coupJoue = new EventEmitter<{ from: string; to: string; promotion: string; finPartie: ResultatFin | null }>();
 
   // pour le coup reçu de l'adversaire, déjà enregistré côté serveur
   @Output() partieTerminee = new EventEmitter<ResultatFin>();
@@ -101,8 +101,34 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
     return dests;
   }
 
+  // choix de la pièce quand un pion arrive au bout (null = pas de choix en cours)
+  choixPromotion: { from: Key; to: Key } | null = null;
+
   private onDeplacement(orig: Key, dest: Key): void {
-    const resultat = this.chess.move({from: orig, to: dest, promotion: 'q'});
+    // pion qui arrive sur la dernière rangée : on demande la pièce
+    const estPromotion = this.chess
+      .moves({verbose: true})
+      .some(c => c.from === orig && c.to === dest && c.promotion);
+    if (estPromotion) {
+      this.choixPromotion = {from: orig, to: dest};
+      return;
+    }
+
+    this.jouer(orig, dest, 'q');
+  }
+
+  // clic sur une des 4 pièces proposées
+  choisirPromotion(piece: string): void {
+    if (!this.choixPromotion) {
+      return;
+    }
+    const {from, to} = this.choixPromotion;
+    this.choixPromotion = null;
+    this.jouer(from, to, piece);
+  }
+
+  private jouer(orig: Key, dest: Key, promotion: string): void {
+    const resultat = this.chess.move({from: orig, to: dest, promotion});
     if (!resultat) {
       return;
     }
@@ -111,7 +137,7 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
     const finPartie = this.detecterFinDePartie();
 
     // finPartie inclus dans le même évènement
-    this.coupJoue.emit({fen: nouveauFen, coup: resultat.san, finPartie});
+    this.coupJoue.emit({from: orig, to: dest, promotion, finPartie});
 
     this.api?.set({
       fen: nouveauFen,

@@ -335,15 +335,16 @@ export class JouerComponent implements OnInit, OnDestroy {
   // ---------- Jouer un coup ----------
 
   onCoupJoue(evenement: {
-    fen: string;
-    coup: string;
+    from: string;
+    to: string;
+    promotion: string;
     finPartie: { resultat: 'blanc' | 'noir' | 'nul'; motif: string } | null
   }): void {
     if (!this.maPartie) {
       return;
     }
 
-    this.jeuService.jouerCoup(this.maPartie.id, evenement.fen, evenement.coup).subscribe({
+    this.jeuService.jouerCoup(this.maPartie.id, evenement.from, evenement.to, evenement.promotion).subscribe({
       next: () => {
         // fin de partie signalée qu'une fois le coup bien enregistré,
         // sinon risque de perdre le dernier coup

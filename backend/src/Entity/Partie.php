@@ -68,6 +68,14 @@ class Partie
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $nul_propose_par = null;
 
+    // true quand le joueur a cliqué sur "Fermer" après la fin de la partie
+    // la ligne n'est supprimée que quand les deux ont fermé
+    #[ORM\Column(options: ['default' => false])]
+    private bool $fermee_par_blanc = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $fermee_par_noir = false;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -256,6 +264,30 @@ class Partie
     public function setNulProposePar(?string $nul_propose_par): static
     {
         $this->nul_propose_par = $nul_propose_par;
+
+        return $this;
+    }
+
+    public function isFermeeParBlanc(): bool
+    {
+        return $this->fermee_par_blanc;
+    }
+
+    public function setFermeeParBlanc(bool $fermee): static
+    {
+        $this->fermee_par_blanc = $fermee;
+
+        return $this;
+    }
+
+    public function isFermeeParNoir(): bool
+    {
+        return $this->fermee_par_noir;
+    }
+
+    public function setFermeeParNoir(bool $fermee): static
+    {
+        $this->fermee_par_noir = $fermee;
 
         return $this;
     }

@@ -15,3 +15,38 @@
   max-height: 90vw;
   flex-shrink: 0;
 }
+
+/* choix de la pièce à la promotion, posé au centre du plateau */
+.plateau-wrapper {
+  position: relative;
+}
+
+.promotion {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #fff;
+  border: 2px solid #333;
+  border-radius: 8px;
+  z-index: 10;
+}
+
+.promotion p {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-weight: bold;
+}
+
+.promotion button {
+  font-size: 3rem;
+  line-height: 1;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
