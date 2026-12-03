@@ -26,3 +26,6 @@
 ###> photos uploadées (articles, etc.) ###
 /public/uploads/
 ###< photos uploadées (articles, etc.) ###
+
+# gros fichier Lichess, seule la sélection est gardée
+/donnees/*.zst

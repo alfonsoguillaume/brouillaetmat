@@ -1,18 +1,22 @@
 import {ChangeDetectorRef, Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 import {ClassementEntry, JeuService, MembreJeu, PartieActive} from '../services/jeu.service';
 import {PlateauComponent} from '../plateau-component/plateau-component';
 
 @Component({
   selector: 'app-jouer-component',
   standalone: true,
-  imports: [FormsModule, PlateauComponent],
+  imports: [FormsModule, RouterLink, PlateauComponent],
   templateUrl: './jouer-component.html',
   styleUrl: './jouer-component.css',
 })
 export class JouerComponent implements OnInit, OnDestroy {
   private jeuService = inject(JeuService);
   private cdr = inject(ChangeDetectorRef);
+
+  // fenêtre "jouer contre quelqu'un"
+  modaleAdversaireOuverte = false;
 
   chargementInitial = true;
   maPartie: PartieActive | null = null;
@@ -247,6 +251,7 @@ export class JouerComponent implements OnInit, OnDestroy {
       next: () => {
         this.propositionEnCours = false;
         this.adversaireChoisi = '';
+        this.modaleAdversaireOuverte = false;
         this.chargerMaPartie(false);
       },
       error: (err) => {

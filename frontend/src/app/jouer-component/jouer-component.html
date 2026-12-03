@@ -5,37 +5,69 @@
     <p>Chargement...</p>
   } @else if (!maPartie) {
 
-    <div class="carte-proposition">
-      <h3>Proposer une partie</h3>
-
-      <div class="form-group">
-        <label class="label">Adversaire*</label>
-        <details class="menu-adversaire" #menuAdversaire>
-          <summary>{{ texteAdversaireChoisi() }}</summary>
-          <div class="menu-adversaire-options">
-            @for (m of membres; track m.id) {
-              <div class="menu-adversaire-option" (click)="onAdversaireChange(m.id.toString(), menuAdversaire)">
-                <span class="point-statut" [class.en-ligne]="m.en_ligne"></span>
-                {{ m.prenom }} {{ m.nom }}
-              </div>
-            }
-          </div>
-        </details>
-      </div>
-
-      <div class="case-classee">
-        <input type="checkbox" id="classee" [(ngModel)]="classeeChoisi">
-        <label for="classee">Partie classée (compte pour le classement Elo du club)</label>
-      </div>
-
-      @if (messageErreurProposition) {
-        <p class="erreur">{{ messageErreurProposition }}</p>
-      }
-
-      <button class="btn-primary" [disabled]="propositionEnCours" (click)="proposerPartie()">
-        {{ propositionEnCours ? 'Envoi...' : 'Proposer la partie' }}
+    <!-- ========== Les 4 activités ========== -->
+    <div class="activites">
+      <button type="button" class="carte-activite" (click)="modaleAdversaireOuverte = true">
+        <span class="icone-activite">👥</span>
+        <span class="titre-activite">Jouer contre quelqu'un</span>
+        <span class="texte-activite">Propose une partie à un membre du club.</span>
       </button>
+
+      <a routerLink="/jouer/ordinateur" class="carte-activite">
+        <span class="icone-activite">🖥️</span>
+        <span class="titre-activite">Jouer contre l'ordinateur</span>
+        <span class="texte-activite">Joue seul, à ton niveau.</span>
+      </a>
+
+      <a routerLink="/jouer/problemes" class="carte-activite">
+        <span class="icone-activite">🧩</span>
+        <span class="titre-activite">Problèmes d'échecs</span>
+        <span class="texte-activite">Trouve le bon coup.</span>
+      </a>
+
+      <a routerLink="/jouer/premiers-pas" class="carte-activite">
+        <span class="icone-activite">♟️</span>
+        <span class="titre-activite">Premiers pas</span>
+        <span class="texte-activite">Apprends les pièces et leurs déplacements.</span>
+      </a>
     </div>
+
+    @if (modaleAdversaireOuverte) {
+      <div class="confirmation-overlay" (click)="modaleAdversaireOuverte = false">
+        <div class="carte-proposition modale-carte" (click)="$event.stopPropagation()">
+          <h3>Jouer contre quelqu'un</h3>
+
+          <div class="form-group">
+            <label class="label">Adversaire*</label>
+            <details class="menu-adversaire" #menuAdversaire>
+              <summary>{{ texteAdversaireChoisi() }}</summary>
+              <div class="menu-adversaire-options">
+                @for (m of membres; track m.id) {
+                  <div class="menu-adversaire-option" (click)="onAdversaireChange(m.id.toString(), menuAdversaire)">
+                    <span class="point-statut" [class.en-ligne]="m.en_ligne"></span>
+                    {{ m.prenom }} {{ m.nom }}
+                  </div>
+                }
+              </div>
+            </details>
+          </div>
+
+          <div class="case-classee">
+            <input type="checkbox" id="classee" [(ngModel)]="classeeChoisi">
+            <label for="classee">Partie classée (compte pour le classement Elo du club)</label>
+          </div>
+
+          @if (messageErreurProposition) {
+            <p class="erreur">{{ messageErreurProposition }}</p>
+          }
+
+          <button class="btn-primary" [disabled]="propositionEnCours" (click)="proposerPartie()">
+            {{ propositionEnCours ? 'Envoi...' : 'Proposer la partie' }}
+          </button>
+          <button class="btn-annuler-modale" (click)="modaleAdversaireOuverte = false">Annuler</button>
+        </div>
+      </div>
+    }
 
   } @else if (maPartie.statut === 'en_attente' && maPartie.je_suis_blanc) {
 

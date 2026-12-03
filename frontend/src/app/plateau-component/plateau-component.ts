@@ -34,6 +34,9 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
   @Input() jeSuisBlanc: boolean = true;
   @Input() monTour: boolean = false;
 
+  // dernier coup à surligner (ex: coup de l'adversaire au début d'un problème)
+  @Input() dernierCoup: [string, string] | null = null;
+
   // coup + fin de partie dans le même évènement, pour éviter que les 2 requêtes se chevauchent
   @Output() coupJoue = new EventEmitter<{ from: string; to: string; promotion: string; finPartie: ResultatFin | null }>();
 
@@ -78,6 +81,7 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
       orientation: this.jeSuisBlanc ? 'white' : 'black',
       turnColor: this.chess.turn() === 'w' ? 'white' : 'black',
       check: this.chess.inCheck(),
+      lastMove: this.dernierCoup ? (this.dernierCoup as Key[]) : undefined,
       movable: {
         free: false,
         color: this.monTour ? (this.jeSuisBlanc ? 'white' : 'black') : undefined,
@@ -136,6 +140,8 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
     }
 
     const nouveauFen = this.chess.fen();
+    // on garde la nouvelle position, sinon un changement d'entrée remet l'ancienne
+    this.fen = nouveauFen;
     const finPartie = this.detecterFinDePartie();
 
     // finPartie inclus dans le même évènement
@@ -146,6 +152,29 @@ export class PlateauComponent implements AfterViewInit, OnChanges {
       check: this.chess.inCheck(),
       movable: {color: undefined, dests: new Map()},
     });
+  }
+
+  // ---------- Pour les problèmes : le parent pilote le plateau ----------
+
+  // coup faux : on remet la position d'avant
+  annulerDernierCoup(): void {
+    if (!this.chess.undo()) {
+      return;
+    }
+    this.fen = this.chess.fen();
+    this.dernierCoup = null;
+    this.api?.set(this.construireConfig());
+  }
+
+  // joue la réponse de l'adversaire
+  jouerCoupAdverse(from: string, to: string, promotion: string | null): void {
+    const coup = this.chess.move({from, to, promotion: promotion ?? undefined});
+    if (!coup) {
+      return;
+    }
+    this.fen = this.chess.fen();
+    this.dernierCoup = [from, to];
+    this.api?.set(this.construireConfig());
   }
 
   // chess.js détecte déjà les fins de partie, on vérifie juste

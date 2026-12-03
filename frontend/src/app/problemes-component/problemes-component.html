@@ -1,0 +1,44 @@
+<div class="page-problemes">
+  <h2>Problèmes d'échecs</h2>
+
+  <div class="niveaux">
+    @for (n of niveaux; track n.numero) {
+      <button type="button" class="niveau" [class.actif]="niveau() === n.numero" (click)="choisirNiveau(n.numero)">
+        {{ n.nom }}
+      </button>
+    }
+  </div>
+
+  @if (erreur()) {
+    <p class="erreur">{{ erreur() }}</p>
+  } @else if (chargement() && !probleme()) {
+    <p>Chargement...</p>
+  } @else if (probleme(); as p) {
+    <p class="consigne">{{ consigne(p) }}</p>
+
+    <div class="zone-plateau" [class.zone-reussie]="reussi()">
+      <app-plateau
+        [fen]="p.fen"
+        [jeSuisBlanc]="p.je_suis_blanc"
+        [monTour]="monTour()"
+        [dernierCoup]="[p.dernier_coup.from, p.dernier_coup.to]"
+        (coupJoue)="onCoupJoue($event)">
+      </app-plateau>
+
+      @if (reussi()) {
+        <div class="bandeau-reussite" role="status">
+          <span class="coche">✔</span>
+          <span>Bravo, problème réussi !</span>
+        </div>
+      }
+    </div>
+
+    @if (reussi()) {
+      <button type="button" class="btn-primary" (click)="charger()">Problème suivant</button>
+    } @else {
+      <p class="message" aria-live="polite">{{ message() }}</p>
+    }
+  }
+
+  <a routerLink="/jouer" class="retour">Retour à Jouer</a>
+</div>

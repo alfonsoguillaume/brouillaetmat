@@ -7,6 +7,9 @@ import {ClubComponent} from './club-component/club-component';
 import {BureauComponent} from './bureau-component/bureau-component';
 import {InformationComponent} from './information-component/information-component';
 import {JouerComponent} from './jouer-component/jouer-component';
+import {OrdinateurComponent} from './ordinateur-component/ordinateur-component';
+import {ProblemesComponent} from './problemes-component/problemes-component';
+import {PremiersPasComponent} from './premiers-pas-component/premiers-pas-component';
 import {TournoisComponent} from './tournois-component/tournois-component';
 import {AdministrationComponent} from './administration-component/administration-component';
 import {ProfilComponent} from './profil-component/profil-component';
@@ -31,6 +34,9 @@ export const routes: Routes = [
   {path: 'bureau', component: BureauComponent, title: 'Les membres du bureau', data: {description: "Les membres du bureau du club d'échecs Brouilla&Mat et comment les contacter."}},
   {path: 'information', component: InformationComponent, title: 'Informations pratiques', data: {description: "Lieu, horaires des cours (mercredi 17h-19h, vendredi 18h-20h) et affiliation FFE du club d'échecs Brouilla&Mat, à la mairie de Brouilla."}},
   {path: 'jouer', component: JouerComponent, title: 'Jouer', data: {robots: 'noindex, nofollow'}},
+  {path: 'jouer/ordinateur', component: OrdinateurComponent, title: 'Jouer contre l\'ordinateur', data: {robots: 'noindex, nofollow'}},
+  {path: 'jouer/problemes', component: ProblemesComponent, title: 'Problèmes d\'échecs', data: {robots: 'noindex, nofollow'}},
+  {path: 'jouer/premiers-pas', component: PremiersPasComponent, title: 'Premiers pas', data: {robots: 'noindex, nofollow'}},
   {path: 'tournois', component: TournoisComponent, title: 'Tournois', data: {robots: 'noindex, nofollow'}},
   {path: 'administration', component: AdministrationComponent, canActivate: [gestionnaireGuard], title: 'Administration', data: {robots: 'noindex, nofollow'}},
   {path: 'profil', component: ProfilComponent, title: 'Mon profil', data: {robots: 'noindex, nofollow'}},
