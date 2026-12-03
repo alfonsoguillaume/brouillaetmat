@@ -433,3 +433,31 @@ select {
   font-weight: bold;
   cursor: pointer;
 }
+
+.consigne-duree {
+  color: #D9A24B;
+  font-size: 0.95rem;
+  margin: 0.5rem 0;
+}
+
+.choix-duree {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.btn-duree {
+  padding: 0.5rem 0.9rem;
+  background-color: transparent;
+  border: 1.5px solid #7D9982;
+  border-radius: 8px;
+  color: #D9A24B;
+  cursor: pointer;
+}
+
+.btn-duree.actif {
+  background-color: #CE865A;
+  border-color: #CE865A;
+  color: #2D302C;
+}

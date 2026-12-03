@@ -48,6 +48,14 @@ class Partie
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $trait = null;
 
+    // durée de départ en secondes par joueur, 0 = sans limite
+    #[ORM\Column(options: ['default' => 600])]
+    private int $duree_secondes = 600;
+
+    // couleur voulue par celui qui propose : blanc, noir ou hasard
+    #[ORM\Column(length: 10, options: ['default' => 'blanc'])]
+    private string $couleur_proposeur = 'blanc';
+
     #[ORM\Column(nullable: true)]
     private ?int $temps_restant_blanc = null;
 
@@ -192,6 +200,30 @@ class Partie
     public function setTrait(?string $trait): static
     {
         $this->trait = $trait;
+
+        return $this;
+    }
+
+    public function getDureeSecondes(): int
+    {
+        return $this->duree_secondes;
+    }
+
+    public function setDureeSecondes(int $duree_secondes): static
+    {
+        $this->duree_secondes = $duree_secondes;
+
+        return $this;
+    }
+
+    public function getCouleurProposeur(): string
+    {
+        return $this->couleur_proposeur;
+    }
+
+    public function setCouleurProposeur(string $couleur_proposeur): static
+    {
+        $this->couleur_proposeur = $couleur_proposeur;
 
         return $this;
     }

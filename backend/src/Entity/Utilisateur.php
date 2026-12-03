@@ -80,6 +80,10 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $compte_technique = false;
 
+    // niveau du joueur contre l'ordinateur (1 à 10), null = pas encore joué
+    #[ORM\Column(nullable: true)]
+    private ?int $niveau_ordinateur = null;
+
     /**
      * @var Collection<int, Article>
      */
@@ -355,6 +359,18 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setCompteTechnique(bool $compte_technique): static
     {
         $this->compte_technique = $compte_technique;
+
+        return $this;
+    }
+
+    public function getNiveauOrdinateur(): ?int
+    {
+        return $this->niveau_ordinateur;
+    }
+
+    public function setNiveauOrdinateur(?int $niveau_ordinateur): static
+    {
+        $this->niveau_ordinateur = $niveau_ordinateur;
 
         return $this;
     }

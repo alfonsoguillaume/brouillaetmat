@@ -19,6 +19,7 @@ export interface PartieActive {
   id: number;
   statut: string;
   classee: boolean;
+  duree_secondes: number;
   joueur_blanc: JoueurInfo;
   joueur_noir: JoueurInfo;
   je_suis_blanc: boolean;
@@ -54,10 +55,12 @@ export class JeuService {
     return this.http.get<PartieActive | null>(`${this.apiUrl}/ma-partie`);
   }
 
-  proposer(adversaireId: number, classee: boolean) {
+  proposer(adversaireId: number, classee: boolean, duree: number, couleur: string) {
     return this.http.post<{ message: string; id: number }>(`${this.apiUrl}/proposer`, {
       adversaire_id: adversaireId,
       classee,
+      duree,
+      couleur,
     });
   }
 

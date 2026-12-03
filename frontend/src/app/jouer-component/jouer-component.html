@@ -57,6 +57,23 @@
             <label for="classee">Partie classée (compte pour le classement Elo du club)</label>
           </div>
 
+          @if (!classeeChoisi) {
+            <p class="consigne-duree">Ta couleur :</p>
+            <div class="choix-duree">
+              <button type="button" class="btn-duree" [class.actif]="couleurChoisie === 'blanc'" (click)="couleurChoisie = 'blanc'">Blancs</button>
+              <button type="button" class="btn-duree" [class.actif]="couleurChoisie === 'noir'" (click)="couleurChoisie = 'noir'">Noirs</button>
+              <button type="button" class="btn-duree" [class.actif]="couleurChoisie === 'hasard'" (click)="couleurChoisie = 'hasard'">Au hasard</button>
+            </div>
+            <p class="consigne-duree">Temps par joueur :</p>
+            <div class="choix-duree">
+              @for (d of durees; track d.valeur) {
+                <button type="button" class="btn-duree" [class.actif]="dureeChoisie === d.valeur" (click)="dureeChoisie = d.valeur">{{ d.texte }}</button>
+              }
+            </div>
+          } @else {
+            <p class="consigne-duree">Partie classée : 10 min pour chacun, couleurs tirées au hasard.</p>
+          }
+
           @if (messageErreurProposition) {
             <p class="erreur">{{ messageErreurProposition }}</p>
           }
@@ -114,6 +131,9 @@
       </p>
 
       @if (maPartie.fen) {
+        @if (maPartie.duree_secondes === 0) {
+          <p class="detail-partie">Sans limite de temps</p>
+        } @else {
         <div class="chronos">
           <span [class.chrono-actif]="maPartie.trait === 'noir'">
             {{ maPartie.je_suis_blanc ? maPartie.joueur_noir.prenom : 'Vous' }} : {{ tempsAfficheNoir() }}
@@ -122,6 +142,7 @@
             {{ maPartie.je_suis_blanc ? 'Vous' : maPartie.joueur_blanc.prenom }} : {{ tempsAfficheBlanc() }}
           </span>
         </div>
+        }
 
         <app-plateau
           [fen]="maPartie.fen"

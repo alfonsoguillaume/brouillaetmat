@@ -1,8 +1,79 @@
-<div class="page-bientot">
-  <div class="carte">
-    <div class="icone">🖥️</div>
-    <h2>Jouer contre l'ordinateur</h2>
-    <p>Cette page arrive bientôt. Tu pourras jouer seul contre un ordinateur qui s'adapte à ton niveau.</p>
-    <a routerLink="/jouer" class="btn-primary">Retour à Jouer</a>
-  </div>
+<div class="page-ordinateur">
+  <h2>Jouer contre l'ordinateur</h2>
+
+  @if (niveau() > 0) {
+    <p class="niveau-actuel">
+      Niveau conseillé contre l'ordinateur : <strong>{{ niveau() }}</strong> sur {{ niveauMax() }}
+    </p>
+  }
+
+  @if (erreur()) {
+    <p class="erreur">{{ erreur() }}</p>
+  }
+
+  @if (etat() === 'choix') {
+    <p class="consigne">Niveau de l'ordinateur (1 = très facile, {{ niveauMax() }} = très fort) :</p>
+    <div class="choix-niveau">
+      @for (n of niveaux(); track n) {
+        <button type="button" class="btn-niveau" [class.actif]="niveauChoisi() === n" (click)="choisirNiveau(n)">{{ n }}</button>
+      }
+    </div>
+    @if (niveauChoisi() !== niveau()) {
+      <p class="detail">Niveau conseillé pour toi : {{ niveau() }}</p>
+    }
+
+    <p class="consigne">Choisis ta couleur :</p>
+    <div class="choix-couleur">
+      <button type="button" class="btn-couleur" [disabled]="niveau() === 0" (click)="commencer('blanc')">Les blancs</button>
+      <button type="button" class="btn-couleur" [disabled]="niveau() === 0" (click)="commencer('noir')">Les noirs</button>
+      <button type="button" class="btn-couleur" [disabled]="niveau() === 0" (click)="commencer('hasard')">Au hasard</button>
+    </div>
+  } @else {
+    <p class="consigne">
+      @if (etat() === 'fini') {
+        Partie terminée
+      } @else if (reflexion()) {
+        L'ordinateur réfléchit...
+      } @else {
+        À toi de jouer
+      }
+    </p>
+
+    <div class="zone-plateau" [class.zone-reussie]="resultat()?.resultat === 'victoire'">
+      <app-plateau
+        [jeSuisBlanc]="jeSuisBlanc()"
+        [monTour]="monTour()"
+        (coupJoue)="onCoupJoue($event)">
+      </app-plateau>
+
+      @if (etat() === 'fini') {
+        <div class="bandeau-resultat" role="status">
+          @if (enregistrement()) {
+            <span>Enregistrement...</span>
+          } @else if (resultat()) {
+            <span class="titre-resultat">{{ titreResultat() }}</span>
+            <span class="texte-resultat">{{ texteNiveau() }}</span>
+          } @else {
+            <span>Partie terminée</span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (etat() === 'fini') {
+      @if (!enregistrement()) {
+        <button type="button" class="btn-primary" (click)="rejouer()">Rejouer</button>
+      }
+    } @else if (confirmerAbandon()) {
+      <p class="detail">Abandonner la partie ? Cela compte comme une défaite.</p>
+      <div class="choix-couleur">
+        <button type="button" class="btn-couleur" (click)="abandonner()">Oui, abandonner</button>
+        <button type="button" class="btn-couleur" (click)="annulerAbandon()">Non</button>
+      </div>
+    } @else {
+      <button type="button" class="btn-abandon" (click)="demanderAbandon()">Abandonner</button>
+    }
+  }
+
+  <a routerLink="/jouer" class="retour">Retour à Jouer</a>
 </div>

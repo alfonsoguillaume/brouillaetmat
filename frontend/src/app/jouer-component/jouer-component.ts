@@ -144,7 +144,7 @@ export class JouerComponent implements OnInit, OnDestroy {
   }
 
   private verifierChrono(): void {
-    if (!this.maPartie || this.maPartie.statut !== 'en_cours' || !this.maPartie.trait) {
+    if (!this.maPartie || this.maPartie.statut !== 'en_cours' || !this.maPartie.trait || this.maPartie.duree_secondes === 0) {
       return;
     }
 
@@ -216,6 +216,16 @@ export class JouerComponent implements OnInit, OnDestroy {
   modaleCreationOuverte = false; // conservé pour compat, non utilisé ici
   adversaireChoisi = '';
   classeeChoisi = true;
+  couleurChoisie = 'hasard'; // blanc, noir ou hasard
+  dureeChoisie = 600; // en secondes, 0 = sans limite
+  durees = [
+    {valeur: 300, texte: '5 min'},
+    {valeur: 600, texte: '10 min'},
+    {valeur: 900, texte: '15 min'},
+    {valeur: 1800, texte: '30 min'},
+    {valeur: 3600, texte: '1 h'},
+    {valeur: 0, texte: 'Sans limite'},
+  ];
   messageErreurProposition = '';
   propositionEnCours = false;
 
@@ -247,7 +257,7 @@ export class JouerComponent implements OnInit, OnDestroy {
 
     this.propositionEnCours = true;
 
-    this.jeuService.proposer(+this.adversaireChoisi, this.classeeChoisi).subscribe({
+    this.jeuService.proposer(+this.adversaireChoisi, this.classeeChoisi, this.classeeChoisi ? 600 : this.dureeChoisie, this.classeeChoisi ? 'hasard' : this.couleurChoisie).subscribe({
       next: () => {
         this.propositionEnCours = false;
         this.adversaireChoisi = '';

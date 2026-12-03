@@ -289,6 +289,7 @@ class JeuController extends AbstractController
             'id' => $partie->getId(),
             'statut' => $partie->getStatut(),
             'classee' => $partie->isClassee(),
+            'duree_secondes' => $partie->getDureeSecondes(),
             'joueur_blanc' => ['id' => $blanc?->getId(), 'nom' => $blanc?->getNom(), 'prenom' => $blanc?->getPrenom()],
             'joueur_noir' => ['id' => $noir?->getId(), 'nom' => $noir?->getNom(), 'prenom' => $noir?->getPrenom()],
             // pour le frontend: est-ce moi qui ai proposé (j'attends) ou dois-je répondre
@@ -342,6 +343,18 @@ class JeuController extends AbstractController
         $partie->setJoueurNoirId($adversaire);
         $partie->setDate(new \DateTime());
         $partie->setClassee(!empty($data['classee']));
+        // partie classée : toujours 10 min pour tout le monde ; libre : durée choisie (0 = sans limite)
+        $duree = $data['duree'] ?? 600;
+        if ($partie->isClassee() || !in_array($duree, [0, 300, 600, 900, 1800, 3600], true)) {
+            $duree = 600;
+        }
+        $partie->setDureeSecondes($duree);
+        // couleur : au hasard obligatoire en partie classée, au choix en partie libre
+        $couleur = $data['couleur'] ?? 'hasard';
+        if ($partie->isClassee() || !in_array($couleur, ['blanc', 'noir', 'hasard'], true)) {
+            $couleur = 'hasard';
+        }
+        $partie->setCouleurProposeur($couleur);
         $partie->setStatut('en_attente');
 
         $em->persist($partie);
@@ -350,7 +363,7 @@ class JeuController extends AbstractController
         return $this->json(['message' => 'Invitation envoyée.', 'id' => $partie->getId()], 201);
     }
 
-    // Accepte invitation, démarre la partie (10 min chacun)
+    // Accepte invitation, démarre la partie (durée choisie à la proposition)
     #[Route('/api/jeu/{id<\d+>}/accepter', name: 'api_jeu_accepter', methods: ['POST'])]
     public function accepter(int $id, EntityManagerInterface $em): JsonResponse
     {
@@ -370,12 +383,25 @@ class JeuController extends AbstractController
             return $this->json(['message' => 'Cette invitation n\'est plus en attente.'], 409);
         }
 
+        // les couleurs sont données ici : celui qui a proposé est blanc jusqu'à l'acceptation
+        $couleur = $partie->getCouleurProposeur();
+        if ($couleur === 'hasard') {
+            $couleur = random_int(0, 1) === 0 ? 'blanc' : 'noir';
+        }
+        if ($couleur === 'noir') {
+            $proposeur = $partie->getJoueurBlancId();
+            $partie->setJoueurBlancId($partie->getJoueurNoirId());
+            $partie->setJoueurNoirId($proposeur);
+        }
+
         // position de départ, format FEN
         $partie->setFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
         $partie->setCoups([]);
         $partie->setTrait('blanc');
-        $partie->setTempsRestantBlanc(600);
-        $partie->setTempsRestantNoir(600);
+        // sans limite : pas de temps stocké
+        $dureeDepart = $partie->getDureeSecondes() > 0 ? $partie->getDureeSecondes() : null;
+        $partie->setTempsRestantBlanc($dureeDepart);
+        $partie->setTempsRestantNoir($dureeDepart);
         // +5s de marge, le temps que le plateau se charge avant le décompte
         $partie->setDernierCoupLe((new \DateTime())->modify('+5 seconds'));
         $partie->setDernierSignalBlanc(new \DateTime());
@@ -505,9 +531,10 @@ class JeuController extends AbstractController
         $secondesEcoulees = $maintenant->getTimestamp() - $dernierCoup->getTimestamp();
 
         $tempsAvant = $estBlanc ? $partie->getTempsRestantBlanc() : $partie->getTempsRestantNoir();
-        $nouveauTemps = ($tempsAvant ?? 600) - $secondesEcoulees;
+        $sansLimite = $partie->getDureeSecondes() === 0;
+        $nouveauTemps = $sansLimite ? null : ($tempsAvant ?? 600) - $secondesEcoulees;
 
-        if ($nouveauTemps <= 0) {
+        if (!$sansLimite && $nouveauTemps <= 0) {
             // temps déjà écoulé, coup ignoré, partie perdue au chrono
             if ($estBlanc) {
                 $partie->setTempsRestantBlanc(0);
@@ -561,14 +588,22 @@ class JeuController extends AbstractController
             return 'nul';
         }
 
-        // la répétition de position a besoin de l'historique : on rejoue la partie depuis le début
+        // triple répétition : la bibliothèque la voit un coup trop tard,
+        // on compte nous-mêmes les positions en rejouant la partie depuis le début
         $rejoue = new Chess();
+        $cle = static fn (Chess $c): string => implode(' ', array_slice(explode(' ', $c->fen()), 0, 4));
+        $vues = [$cle($rejoue) => 1];
         foreach ($coups as $san) {
             if ($rejoue->move($san) === null) {
                 return null;
             }
+            $k = $cle($rejoue);
+            $vues[$k] = ($vues[$k] ?? 0) + 1;
+            if ($vues[$k] >= 3) {
+                return 'nul';
+            }
         }
-        return $rejoue->inThreefoldRepetition() ? 'nul' : null;
+        return null;
     }
 
     // signal de présence, dit "je suis là". Met à jour le signal de sa propre couleur seulement
@@ -660,6 +695,11 @@ class JeuController extends AbstractController
 
         if ($partie->getStatut() !== 'en_cours') {
             // déjà terminée (mat ou autre signal juste avant), pas une erreur
+            return $this->json($this->formaterPartie($partie, $moi));
+        }
+
+        if ($partie->getDureeSecondes() === 0) {
+            // sans limite de temps, rien à signaler
             return $this->json($this->formaterPartie($partie, $moi));
         }
 

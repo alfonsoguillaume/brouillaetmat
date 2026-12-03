@@ -1,39 +1,136 @@
-.page-bientot {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 60vh;
-  padding: 1rem;
-}
-
-.carte {
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1.5px solid #7D9982;
-  border-top: 4px solid #CE865A;
-  border-radius: 10px;
-  padding: 2.5rem 2rem;
-  max-width: 460px;
-  width: 100%;
+.page-ordinateur {
   text-align: center;
 }
 
-.icone {
-  font-size: 2.5rem;
-  margin-bottom: 0.5rem;
-}
-
-h2 {
-  color: #688D6A;
-  margin-bottom: 1rem;
-}
-
-p {
+.niveau-actuel {
   color: #D9A24B;
-  margin-bottom: 1.5rem;
+}
+
+.niveau-actuel strong {
+  color: #688D6A;
+  font-size: 1.3rem;
+}
+
+.consigne {
+  color: #D9A24B;
+  font-size: 1.1rem;
+  min-height: 1.5rem;
+}
+
+.detail {
+  color: #D9A24B;
+}
+
+.choix-niveau {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.btn-niveau {
+  width: 2.8rem;
+  height: 2.8rem;
+  background-color: transparent;
+  border: 1.5px solid #7D9982;
+  border-radius: 8px;
+  color: #D9A24B;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-niveau.actif {
+  background-color: #CE865A;
+  border-color: #CE865A;
+  color: #2D302C;
+}
+
+.choix-couleur {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.btn-couleur,
+.btn-abandon {
+  padding: 0.75rem 1.5rem;
+  background-color: transparent;
+  border: 1.5px solid #7D9982;
+  border-radius: 8px;
+  color: #D9A24B;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-couleur:hover:not(:disabled),
+.btn-abandon:hover {
+  border-color: #CE865A;
+}
+
+.btn-couleur:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-abandon {
+  display: block;
+  margin: 1rem auto 0;
+}
+
+/* plateau avec le résultat posé dessus */
+.zone-plateau {
+  position: relative;
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+.zone-reussie {
+  box-shadow: 0 0 0 6px #688D6A, 0 0 24px 6px rgba(104, 141, 106, 0.6);
+}
+
+.bandeau-resultat {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 80%;
+  max-width: 380px;
+  padding: 1rem 1.25rem;
+  background-color: #688D6A;
+  border: 3px solid #2D302C;
+  border-radius: 10px;
+  color: #2D302C;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.titre-resultat {
+  font-size: 1.6rem;
+  font-weight: bold;
+}
+
+.texte-resultat {
+  font-size: 1.05rem;
 }
 
 .btn-primary {
-  display: inline-block;
-  text-decoration: none;
+  display: block;
   width: auto;
+  margin: 1.5rem auto 0;
+}
+
+.retour {
+  display: block;
+  margin-top: 1.5rem;
+  color: #D9A24B;
 }
