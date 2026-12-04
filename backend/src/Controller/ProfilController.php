@@ -10,6 +10,7 @@ use App\Service\PolitiqueMotDePasseService;
 use App\Service\PseudoUniciteService;
 use App\Service\TelephoneService;
 use Doctrine\ORM\EntityManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -83,7 +84,8 @@ class ProfilController extends AbstractController
         Request                     $request,
         EntityManagerInterface      $em,
         UserPasswordHasherInterface $passwordHasher,
-        PolitiqueMotDePasseService  $politiqueMotDePasseService
+        PolitiqueMotDePasseService  $politiqueMotDePasseService,
+        RevokeRefreshTokenManagerInterface $jetonsRenouvellement
     ): JsonResponse
     {
         /** @var Utilisateur $utilisateur */
@@ -112,6 +114,9 @@ class ProfilController extends AbstractController
         );
 
         $em->flush();
+
+        // déconnecte tous les appareils (les jetons de renouvellement sont supprimés)
+        $jetonsRenouvellement->revokeAllForUser($utilisateur);
 
         return $this->json(['message' => 'Mot de passe modifié avec succès.']);
     }

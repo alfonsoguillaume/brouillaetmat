@@ -7,9 +7,12 @@ use App\Service\EmailUniciteService;
 use App\Service\PseudoUniciteService;
 use App\Service\TelephoneService;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 class AdminController extends AbstractController
@@ -189,7 +192,7 @@ class AdminController extends AbstractController
 
     // Bloque un membre, ne pourra plus se connecter (UtilisateurChecker)
     #[Route('/api/admin/membres/{id<\d+>}/bloquer', name: 'api_admin_membre_bloquer', methods: ['PATCH'])]
-    public function bloquerMembre(int $id, EntityManagerInterface $em): JsonResponse
+    public function bloquerMembre(int $id, EntityManagerInterface $em, RevokeRefreshTokenManagerInterface $jetonsRenouvellement): JsonResponse
     {
         $utilisateur = $this->recupererMembreModifiable($id, $em);
         if ($utilisateur instanceof JsonResponse) {
@@ -198,6 +201,9 @@ class AdminController extends AbstractController
 
         $utilisateur->setStatutInscription('bloque');
         $em->flush();
+
+        // supprime ses jetons de renouvellement
+        $jetonsRenouvellement->revokeAllForUser($utilisateur);
 
         return $this->json(['message' => 'Membre bloqué.']);
     }
@@ -217,25 +223,57 @@ class AdminController extends AbstractController
         return $this->json(['message' => 'Membre débloqué.']);
     }
 
-    // Supprime un membre. Refuse si des données sont liées (articles, emprunts, parties...)
-    // bloquer à la place dans ce cas
+    // Supprime un membre. S'il a des données liées (parties, articles, prêts...),
+    // on l'anonymise à la place : ses données perso sont effacées, le reste est gardé
     #[Route('/api/admin/membres/{id<\d+>}', name: 'api_admin_membre_supprimer', methods: ['DELETE'])]
-    public function supprimerMembre(int $id, EntityManagerInterface $em): JsonResponse
+    public function supprimerMembre(
+        int                                 $id,
+        EntityManagerInterface              $em,
+        ManagerRegistry                     $registry,
+        UserPasswordHasherInterface         $passwordHasher,
+        RevokeRefreshTokenManagerInterface  $jetonsRenouvellement
+    ): JsonResponse
     {
         $utilisateur = $this->recupererMembreModifiable($id, $em);
         if ($utilisateur instanceof JsonResponse) {
             return $utilisateur;
         }
 
+        // coupe d'abord toutes ses connexions
+        $jetonsRenouvellement->revokeAllForUser($utilisateur);
+
         try {
             $em->remove($utilisateur);
             $em->flush();
+
+            return $this->json(['message' => 'Membre supprimé.']);
         } catch (\Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException $e) {
-            return $this->json([
-                'message' => 'Impossible de supprimer ce membre : il est lié à des données existantes (articles, prêts, parties...). Bloquez son compte à la place.',
-            ], 409);
+            // l'erreur ferme le gestionnaire Doctrine : on en rouvre un et on recharge le membre
+            $registry->resetManager();
+            $em = $registry->getManager();
+            $utilisateur = $em->getRepository(Utilisateur::class)->find($id);
         }
 
-        return $this->json(['message' => 'Membre supprimé.']);
+        // anonymisation : plus aucune donnée perso, compte inutilisable
+        $utilisateur->setNom('Membre');
+        $utilisateur->setPrenom('supprimé');
+        $utilisateur->setPseudo('Membre supprimé ' . $id);
+        $utilisateur->setEmail('supprime-' . $id . '@supprime.invalid');
+        $utilisateur->setTelephone(null);
+        $utilisateur->setEmailTuteur(null);
+        $utilisateur->setCommentaire(null);
+        $utilisateur->setDateNaissance(new \DateTime('1900-01-01'));
+        $utilisateur->setNouvelEmailEnAttente(null);
+        $utilisateur->setTokenChangementEmail(null);
+        $utilisateur->setTokenChangementEmailExpireLe(null);
+        $utilisateur->setTokenReinitialisation(null);
+        $utilisateur->setTokenReinitialisationExpireLe(null);
+        $utilisateur->setDerniereActivite(null);
+        // mot de passe aléatoire que personne ne connaît
+        $utilisateur->setMotDePasse($passwordHasher->hashPassword($utilisateur, bin2hex(random_bytes(32))));
+        $utilisateur->setStatutInscription('supprime');
+        $em->flush();
+
+        return $this->json(['message' => 'Membre anonymisé : ses données personnelles sont effacées, ses parties et ses articles sont conservés.']);
     }
 }

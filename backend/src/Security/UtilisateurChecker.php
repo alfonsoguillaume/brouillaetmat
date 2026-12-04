@@ -17,6 +17,10 @@ class UtilisateurChecker implements UserCheckerInterface
             return;
         }
 
+        if ($user->getStatutInscription() === 'supprime') {
+            throw new CustomUserMessageAccountStatusException('Ce compte n\'existe plus.');
+        }
+
         if ($user->getStatutInscription() === 'bloque') {
             throw new CustomUserMessageAccountStatusException(
                 'Votre compte a été bloqué. Contactez un administrateur pour plus d\'informations.'

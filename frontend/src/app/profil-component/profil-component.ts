@@ -1,6 +1,8 @@
 import {ChangeDetectorRef, Component, inject, OnInit} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Router} from '@angular/router';
+import {AuthService} from '../services/auth.service';
 import {ProfilService} from '../services/profil.service';
 import {motDePasseValidator, telephoneValidator} from '../validators/champs.validators';
 
@@ -14,6 +16,8 @@ import {motDePasseValidator, telephoneValidator} from '../validators/champs.vali
 export class ProfilComponent implements OnInit {
   private fb = inject(FormBuilder);
   private profilService = inject(ProfilService);
+  private authService = inject(AuthService);
+  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   chargementEnCours = true;
@@ -197,9 +201,11 @@ export class ProfilComponent implements OnInit {
       nouveau_mot_de_passe: valeurs.nouveauMotDePasse,
     }).subscribe({
       next: () => {
-        this.messageSuccesMotDePasse = 'Mot de passe modifié avec succès.';
-        this.motDePasseForm.reset();
-        this.cdr.detectChanges();
+        // le serveur a coupé toutes les sessions : on déconnecte et on renvoie vers la connexion
+        this.authService.logout();
+        this.router.navigate(['/connexion'], {
+          state: {messageInscription: 'Mot de passe modifié. Reconnecte-toi avec ton nouveau mot de passe.'},
+        });
       },
       error: (err) => {
         this.messagesErreursMotDePasse = [err.error?.message ?? 'Une erreur est survenue, réessaie plus tard.'];

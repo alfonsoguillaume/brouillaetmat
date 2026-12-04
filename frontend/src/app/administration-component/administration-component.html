@@ -210,8 +210,9 @@
 @if (confirmationSuppressionEnCours) {
   <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationSuppression()">
     <div class="confirmation-contenu">
-      <p>Êtes-vous sûr de vouloir supprimer définitivement le compte de {{ confirmationSuppressionEnCours.pseudo }} ?
-        Cette action est irréversible.</p>
+      <p>Êtes-vous sûr de vouloir supprimer le compte de {{ confirmationSuppressionEnCours.pseudo }} ?
+        Si ce membre a déjà des parties, des articles ou des prêts, ses données personnelles seront effacées
+        et ces éléments seront gardés sans son nom. Cette action est irréversible.</p>
       <button (click)="confirmerSuppression()">Oui</button>
       <button (click)="annulerConfirmationSuppression()">Annuler</button>
     </div>

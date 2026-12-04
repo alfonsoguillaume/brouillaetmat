@@ -14,3 +14,7 @@ gesdinet_jwt_refresh_token:
     # (erreur "dépendance sur un service inexistant"), à réactiver si corrigé
     # au plus 5 appareils connectés en même temps
     max_tokens_per_user: 5
+    # quand on supprime les jetons d'un membre (mot de passe changé, compte bloqué),
+    # ses jetons de connexion déjà donnés sont aussi refusés tout de suite
+    block_jwts_on_revocation:
+        enabled: true

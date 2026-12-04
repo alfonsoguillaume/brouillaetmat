@@ -54,8 +54,10 @@ class UtilisateurRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('u')
             ->where('u.statut_inscription != :enAttente')
+            ->andWhere('u.statut_inscription != :supprime')
             ->andWhere('u.compte_technique = :technique')
             ->setParameter('enAttente', 'en_attente')
+            ->setParameter('supprime', 'supprime')
             ->setParameter('technique', false)
             ->getQuery()
             ->getResult();

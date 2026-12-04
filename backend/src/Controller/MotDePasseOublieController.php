@@ -8,6 +8,7 @@ use App\Service\LimiteurAppelsService;
 use App\Service\NotificationEmailService;
 use App\Service\PolitiqueMotDePasseService;
 use Doctrine\ORM\EntityManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -87,7 +88,8 @@ class MotDePasseOublieController extends AbstractController
         Request                     $request,
         EntityManagerInterface      $em,
         UserPasswordHasherInterface $passwordHasher,
-        PolitiqueMotDePasseService  $politiqueMotDePasseService
+        PolitiqueMotDePasseService  $politiqueMotDePasseService,
+        RevokeRefreshTokenManagerInterface $jetonsRenouvellement
     ): JsonResponse
     {
         $utilisateur = $em->getRepository(Utilisateur::class)->findOneBy(['token_reinitialisation' => $token]);
@@ -114,6 +116,9 @@ class MotDePasseOublieController extends AbstractController
         $utilisateur->setTokenReinitialisation(null);
         $utilisateur->setTokenReinitialisationExpireLe(null);
         $em->flush();
+
+        // déconnecte tous les appareils (au cas où le compte était piraté)
+        $jetonsRenouvellement->revokeAllForUser($utilisateur);
 
         return $this->json(['message' => 'Votre mot de passe a bien été réinitialisé. Vous pouvez maintenant vous connecter.']);
     }
