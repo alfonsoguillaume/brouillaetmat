@@ -77,19 +77,41 @@ class JeuController extends AbstractController
 
     // Point unique pour terminer une partie (mat, temps écoulé, déco).
     // Évite de dupliquer le calcul Elo trois fois.
+    // Une seule fin possible par partie : si deux demandes arrivent en même temps,
+    // la deuxième ne fait rien (Elo et tournoi comptés une seule fois)
     private function marquerTerminee(Partie $partie, string $resultat, EntityManagerInterface $em): void
     {
-        $partie->setStatut('terminee');
-        $partie->setResultat($resultat);
+        $em->wrapInTransaction(function () use ($partie, $resultat, $em) {
+            // réservation : la base passe la partie à "terminee" seulement si elle est encore "en_cours"
+            $lignesModifiees = $em->createQuery(
+                'UPDATE ' . Partie::class . ' p SET p.statut = :termine, p.resultat = :resultat
+                 WHERE p.id = :id AND p.statut = :enCours'
+            )
+                ->setParameter('termine', 'terminee')
+                ->setParameter('resultat', $resultat)
+                ->setParameter('id', $partie->getId())
+                ->setParameter('enCours', 'en_cours')
+                ->execute();
 
-        if ($partie->isClassee()) {
-            $this->mettreAJourElo($partie, $resultat, $em);
-        }
+            if ($lignesModifiees === 0) {
+                // déjà terminée par une autre demande : on reprend l'état réel, rien d'autre à faire
+                $em->refresh($partie);
 
-        // match de tournoi : le résultat va au tournoi (jamais à l'Elo, la partie n'est pas classée)
-        $this->envoyerResultatAuTournoi($partie, $resultat);
+                return;
+            }
 
-        $em->flush();
+            $partie->setStatut('terminee');
+            $partie->setResultat($resultat);
+
+            if ($partie->isClassee()) {
+                $this->mettreAJourElo($partie, $resultat, $em);
+            }
+
+            // match de tournoi : le résultat va au tournoi (jamais à l'Elo, la partie n'est pas classée)
+            $this->envoyerResultatAuTournoi($partie, $resultat);
+
+            $em->flush();
+        });
     }
 
     // Enregistre le résultat d'une partie de tournoi dans le classement du tournoi
