@@ -51,6 +51,8 @@ security:
             pattern: ^/api
             stateless: true
             provider: app_user_provider
+            # un membre bloqué perd l'accès tout de suite, sans attendre la fin du jeton
+            user_checker: App\Security\UtilisateurChecker
             jwt: ~
 
     # Note: Only the *first* matching rule is applied
