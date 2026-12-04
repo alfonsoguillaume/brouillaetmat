@@ -29,3 +29,6 @@
 
 # gros fichier Lichess, seule la sélection est gardée
 /donnees/*.zst
+
+# fichiers de test .http (contiennent des identifiants de test)
+/test-*.http
