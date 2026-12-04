@@ -1,6 +1,6 @@
 import {ChangeDetectorRef, Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {RouterLink} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {ClassementEntry, JeuService, MembreJeu, PartieActive} from '../services/jeu.service';
 import {PlateauComponent} from '../plateau-component/plateau-component';
 
@@ -14,6 +14,7 @@ import {PlateauComponent} from '../plateau-component/plateau-component';
 export class JouerComponent implements OnInit, OnDestroy {
   private jeuService = inject(JeuService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
 
   // fenêtre "jouer contre quelqu'un"
   modaleAdversaireOuverte = false;
@@ -392,6 +393,25 @@ export class JouerComponent implements OnInit, OnDestroy {
     const jaiGagne = (this.maPartie.resultat === 'blanc' && this.maPartie.je_suis_blanc)
       || (this.maPartie.resultat === 'noir' && !this.maPartie.je_suis_blanc);
     return jaiGagne ? 'Victoire !' : 'Défaite';
+  }
+
+  // type de partie affiché sous le nom de l'adversaire
+  typePartie(): string {
+    if (this.maPartie?.tournoi) {
+      return 'Match de tournoi (sans Elo)';
+    }
+    return this.maPartie?.classee ? 'Partie classée' : 'Partie libre (non classée)';
+  }
+
+  // fin d'un match de tournoi : on ferme le résultat puis on retourne sur la page Tournois
+  retourAuTournoi(): void {
+    if (!this.maPartie) {
+      return;
+    }
+    this.jeuService.annulerInvitation(this.maPartie.id).subscribe({
+      next: () => this.router.navigate(['/tournois']),
+      error: () => this.router.navigate(['/tournois']),
+    });
   }
 
   fermerPartieTerminee(): void {

@@ -19,6 +19,7 @@ export interface PartieActive {
   id: number;
   statut: string;
   classee: boolean;
+  tournoi: { id: number; nom: string } | null; // rempli si c'est un match de tournoi
   duree_secondes: number;
   joueur_blanc: JoueurInfo;
   joueur_noir: JoueurInfo;
@@ -62,6 +63,11 @@ export class JeuService {
       duree,
       couleur,
     });
+  }
+
+  // lance un match de tournoi en ligne (id du match prévu en ligne)
+  lancerMatchTournoi(matchId: number) {
+    return this.http.post<{ message: string; id: number }>(`${this.apiUrl}/tournoi/${matchId}/lancer`, {});
   }
 
   accepter(id: number) {

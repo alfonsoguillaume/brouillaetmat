@@ -339,6 +339,17 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    // seuil hors ligne (signal envoyé toutes les 5s, marge pour onglet en arrière-plan)
+    private const SEUIL_EN_LIGNE_SECONDES = 60;
+
+    public function estEnLigne(): bool
+    {
+        if (!$this->derniere_activite) {
+            return false;
+        }
+        return (new \DateTime())->getTimestamp() - $this->derniere_activite->getTimestamp() < self::SEUIL_EN_LIGNE_SECONDES;
+    }
+
     public function getDerniereActivite(): ?\DateTime
     {
         return $this->derniere_activite;

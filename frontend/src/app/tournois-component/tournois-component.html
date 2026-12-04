@@ -5,6 +5,64 @@
     <button class="btn-primary btn-ajouter" (click)="ouvrirModaleCreation()">Créer un tournoi</button>
   }
 
+  <!-- ========== Mes matchs à jouer en ligne ========== -->
+  @if (mesMatchsEnLigne.length > 0) {
+    <div class="mes-matchs">
+      <h3>Mes matchs en ligne</h3>
+
+      @for (m of mesMatchsEnLigne; track m.match_id) {
+        <div class="carte-match-en-ligne">
+          <p class="titre-match-en-ligne">
+            <span class="point-statut" [class.en-ligne]="m.adversaire.en_ligne"
+                  [attr.aria-label]="m.adversaire.en_ligne ? 'En ligne' : 'Hors ligne'"></span>
+            <strong>{{ m.adversaire.prenom }} {{ m.adversaire.nom }}</strong>
+          </p>
+          <p class="detail-match-en-ligne">
+            {{ m.tournoi_nom }} — {{ texteDuree(m.duree_secondes) }}, couleurs tirées au hasard
+          </p>
+
+          @if (!m.partie) {
+            @if (m.raison) {
+              <p class="raison">{{ texteRaison(m) }}</p>
+            }
+            <button type="button" class="btn-primary" [disabled]="!m.peut_lancer" (click)="lancerMatch(m)">
+              Lancer le match
+            </button>
+          } @else if (m.partie.statut === 'en_attente' && m.partie.je_suis_proposeur) {
+            <p class="raison">En attente de la réponse de {{ m.adversaire.prenom }}...</p>
+            <button type="button" class="btn-refuser" (click)="retirerDemande(m)">Annuler la demande</button>
+          } @else if (m.partie.statut === 'refusee' && m.partie.je_suis_proposeur) {
+            <p class="raison">{{ m.adversaire.prenom }} a refusé la demande.</p>
+            <button type="button" class="btn-primary" (click)="retirerDemande(m)">OK</button>
+          } @else if (m.partie.statut === 'en_cours') {
+            <button type="button" class="btn-primary" (click)="allerJouer()">Reprendre la partie</button>
+          }
+        </div>
+      }
+
+      @if (messageErreurLancement) {
+        <p class="erreur">{{ messageErreurLancement }}</p>
+      }
+    </div>
+  }
+
+  @if (demandeRecue; as demande) {
+    <div class="modale-overlay">
+      <div class="modale-contenu">
+        <h2>Match de tournoi</h2>
+        <p>
+          <strong>{{ demande.adversaire.prenom }} {{ demande.adversaire.nom }}</strong>
+          veut jouer votre match du tournoi « {{ demande.tournoi_nom }} » ({{ texteDuree(demande.duree_secondes) }}).
+        </p>
+        @if (messageErreurLancement) {
+          <p class="erreur">{{ messageErreurLancement }}</p>
+        }
+        <button type="button" class="btn-valider" (click)="accepterDemande(demande)">Accepter</button>
+        <button type="button" class="btn-refuser" (click)="retirerDemande(demande)">Refuser</button>
+      </div>
+    </div>
+  }
+
   @if (tournois.length === 0) {
     <p>Aucun tournoi pour l'instant.</p>
   } @else {
@@ -157,6 +215,32 @@
                   <li [class.match-joue]="m.joue">
                     <span class="statut-match">{{ m.joue ? '✅' : '⏳' }}</span>
                     <span class="noms-match">{{ m.joueur1_nom }} vs {{ m.joueur2_nom }}</span>
+                    @if (!m.joue && m.en_ligne) {
+                      <span class="etiquette-en-ligne">
+                        En ligne · {{ texteDuree(m.duree_secondes) }}
+                        @if (m.partie_statut) {
+                          · {{ texteEtatPartie(m.partie_statut) }}
+                        }
+                      </span>
+                    }
+                    @if (estAdmin() && !m.joue) {
+                      <span class="actions-match">
+                        @if (!m.partie_statut) {
+                          <select class="select-duree" aria-label="Durée du match"
+                                  (change)="choisirDuree(m, $any($event.target).value)">
+                            @for (d of durees; track d.valeur) {
+                              <option [value]="d.valeur" [selected]="dureePour(m) === d.valeur">{{ d.texte }}</option>
+                            }
+                          </select>
+                          <button type="button" class="btn-en-ligne" (click)="passerEnLigne(m)">
+                            {{ m.en_ligne ? 'Changer la durée' : 'Passer en ligne' }}
+                          </button>
+                        }
+                        @if (m.en_ligne && m.partie_statut !== 'en_cours') {
+                          <button type="button" class="btn-en-ligne" (click)="repasserEnPhysique(m)">Repasser en physique</button>
+                        }
+                      </span>
+                    }
                     @if (m.joue) {
                       <span class="resultat-match">
                       {{ m.resultat === 'nul' ? 'Nul' : (m.resultat === 'joueur1' ? m.joueur1_nom + ' gagne' : m.joueur2_nom + ' gagne') }}
@@ -165,6 +249,9 @@
                   </li>
                 }
               </ul>
+              @if (messageErreurEnLigne) {
+                <p class="erreur">{{ messageErreurEnLigne }}</p>
+              }
             }
 
             @if (estAdmin() && tournoi.statut === 'en_cours') {

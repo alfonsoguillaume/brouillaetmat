@@ -52,6 +52,11 @@ class Partie
     #[ORM\Column(options: ['default' => 600])]
     private int $duree_secondes = 600;
 
+    // rempli si la partie est un match de tournoi (pas d'Elo, résultat envoyé au tournoi)
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?MatchEnLigne $match_en_ligne = null;
+
     // couleur voulue par celui qui propose : blanc, noir ou hasard
     #[ORM\Column(length: 10, options: ['default' => 'blanc'])]
     private string $couleur_proposeur = 'blanc';
@@ -212,6 +217,18 @@ class Partie
     public function setDureeSecondes(int $duree_secondes): static
     {
         $this->duree_secondes = $duree_secondes;
+
+        return $this;
+    }
+
+    public function getMatchEnLigne(): ?MatchEnLigne
+    {
+        return $this->match_en_ligne;
+    }
+
+    public function setMatchEnLigne(?MatchEnLigne $match_en_ligne): static
+    {
+        $this->match_en_ligne = $match_en_ligne;
 
         return $this;
     }

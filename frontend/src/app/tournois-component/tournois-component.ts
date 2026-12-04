@@ -1,7 +1,9 @@
-import {ChangeDetectorRef, Component, inject} from '@angular/core';
+import {ChangeDetectorRef, Component, inject, OnDestroy} from '@angular/core';
+import {Router} from '@angular/router';
 import {DatePipe} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {
+  MatchEnLigneJoueur,
   MatchPlanifie,
   MembreLeger,
   ParticipantTournoi,
@@ -11,6 +13,7 @@ import {
   TournoisService,
 } from '../services/tournois.service';
 import {AuthService} from '../services/auth.service';
+import {JeuService} from '../services/jeu.service';
 
 @Component({
   selector: 'app-tournois-component',
@@ -19,11 +22,13 @@ import {AuthService} from '../services/auth.service';
   templateUrl: './tournois-component.html',
   styleUrl: './tournois-component.css',
 })
-export class TournoisComponent {
+export class TournoisComponent implements OnDestroy {
   private tournoisService = inject(TournoisService);
   private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private jeuService = inject(JeuService);
+  private router = inject(Router);
 
   tournois: TournoiListe[] = [];
   tournoisArchive: TournoiArchive[] = [];
@@ -36,6 +41,22 @@ export class TournoisComponent {
     this.chargerTournois();
     this.chargerArchive();
     this.chargerMembresDisponibles();
+
+    // matchs en ligne : rafraîchi régulièrement (demande reçue, adversaire connecté...)
+    this.chargerMesMatchsEnLigne();
+    this.intervalMatchs = setInterval(() => {
+      this.chargerMesMatchsEnLigne();
+      // liste des matchs ouverte par l'admin : à jour aussi
+      if (this.tournoiSelectionne?.statut === 'en_cours') {
+        this.chargerMatchsPlanifies(this.tournoiSelectionne.id);
+      }
+    }, 4000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.intervalMatchs) {
+      clearInterval(this.intervalMatchs);
+    }
   }
 
   estAdmin(): boolean {
@@ -393,6 +414,175 @@ export class TournoisComponent {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  // ---------- Matchs en ligne : côté admin ----------
+
+  readonly durees = [
+    {valeur: 300, texte: '5 min'},
+    {valeur: 600, texte: '10 min'},
+    {valeur: 900, texte: '15 min'},
+    {valeur: 1800, texte: '30 min'},
+    {valeur: 3600, texte: '1 h'},
+    {valeur: 0, texte: 'Sans limite'},
+  ];
+
+  // durée choisie par l'admin pour chaque match (clé = joueur1-joueur2)
+  private dureesChoisies: Record<string, number> = {};
+  messageErreurEnLigne = '';
+
+  private cleMatch(m: MatchPlanifie): string {
+    return `${m.joueur1_id}-${m.joueur2_id}`;
+  }
+
+  dureePour(m: MatchPlanifie): number {
+    return this.dureesChoisies[this.cleMatch(m)] ?? m.duree_secondes ?? 600;
+  }
+
+  choisirDuree(m: MatchPlanifie, valeur: string): void {
+    this.dureesChoisies[this.cleMatch(m)] = Number(valeur);
+  }
+
+  passerEnLigne(m: MatchPlanifie): void {
+    if (!this.tournoiSelectionne) {
+      return;
+    }
+    const tournoiId = this.tournoiSelectionne.id;
+    this.messageErreurEnLigne = '';
+
+    this.tournoisService.passerEnLigne(tournoiId, m.joueur1_id, m.joueur2_id, this.dureePour(m)).subscribe({
+      next: () => this.chargerMatchsPlanifies(tournoiId),
+      error: (err) => {
+        this.messageErreurEnLigne = err.error?.message ?? 'Une erreur est survenue, réessaie plus tard.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  repasserEnPhysique(m: MatchPlanifie): void {
+    if (!this.tournoiSelectionne) {
+      return;
+    }
+    const tournoiId = this.tournoiSelectionne.id;
+    this.messageErreurEnLigne = '';
+
+    this.tournoisService.repasserEnPhysique(tournoiId, m.joueur1_id, m.joueur2_id).subscribe({
+      next: () => this.chargerMatchsPlanifies(tournoiId),
+      error: (err) => {
+        this.messageErreurEnLigne = err.error?.message ?? 'Une erreur est survenue, réessaie plus tard.';
+        this.chargerMatchsPlanifies(tournoiId);
+      },
+    });
+  }
+
+  texteDuree(secondes: number | null): string {
+    if (secondes === null) {
+      return '';
+    }
+    if (secondes === 0) {
+      return 'sans limite de temps';
+    }
+    return secondes >= 3600 ? `${secondes / 3600} h` : `${secondes / 60} min`;
+  }
+
+  texteEtatPartie(statut: string | null): string {
+    switch (statut) {
+      case 'en_attente':
+        return 'demande envoyée';
+      case 'en_cours':
+        return 'partie en cours';
+      case 'refusee':
+        return 'demande refusée';
+      default:
+        return '';
+    }
+  }
+
+  // ---------- Matchs en ligne : côté joueur ----------
+
+  mesMatchsEnLigne: MatchEnLigneJoueur[] = [];
+  messageErreurLancement = '';
+  private intervalMatchs: ReturnType<typeof setInterval> | null = null;
+  // dernier état connu de chaque partie : détecte "demande acceptée" pour envoyer sur la page Jouer
+  private statutsPrecedents = new Map<number, string>();
+
+  private chargerMesMatchsEnLigne(): void {
+    this.tournoisService.mesMatchsEnLigne().subscribe({
+      next: (data) => {
+        for (const m of data) {
+          const avant = this.statutsPrecedents.get(m.match_id);
+          const maintenant = m.partie?.statut ?? '';
+          // la demande vient d'être acceptée : on rejoint la partie
+          if (avant === 'en_attente' && maintenant === 'en_cours') {
+            this.router.navigate(['/jouer']);
+            return;
+          }
+          this.statutsPrecedents.set(m.match_id, maintenant);
+        }
+        this.mesMatchsEnLigne = data;
+        this.cdr.detectChanges();
+      },
+      // erreur réseau passagère : on garde l'affichage actuel
+      error: () => {},
+    });
+  }
+
+  // demande reçue : l'adversaire veut lancer le match
+  get demandeRecue(): MatchEnLigneJoueur | null {
+    return this.mesMatchsEnLigne.find(m => m.partie?.statut === 'en_attente' && m.partie.je_suis_proposeur === false) ?? null;
+  }
+
+  lancerMatch(m: MatchEnLigneJoueur): void {
+    this.messageErreurLancement = '';
+    this.jeuService.lancerMatchTournoi(m.match_id).subscribe({
+      next: () => this.chargerMesMatchsEnLigne(),
+      error: (err) => {
+        this.messageErreurLancement = err.error?.message ?? 'Une erreur est survenue, réessaie plus tard.';
+        this.chargerMesMatchsEnLigne();
+      },
+    });
+  }
+
+  // annuler ma demande, refuser la demande reçue, ou fermer le message de refus : même route côté serveur
+  retirerDemande(m: MatchEnLigneJoueur): void {
+    if (!m.partie) {
+      return;
+    }
+    this.jeuService.annulerInvitation(m.partie.id).subscribe({
+      next: () => this.chargerMesMatchsEnLigne(),
+      error: () => this.chargerMesMatchsEnLigne(),
+    });
+  }
+
+  accepterDemande(m: MatchEnLigneJoueur): void {
+    if (!m.partie) {
+      return;
+    }
+    this.messageErreurLancement = '';
+    this.jeuService.accepter(m.partie.id).subscribe({
+      next: () => this.router.navigate(['/jouer']),
+      error: (err) => {
+        this.messageErreurLancement = err.error?.message ?? 'Une erreur est survenue, réessaie plus tard.';
+        this.chargerMesMatchsEnLigne();
+      },
+    });
+  }
+
+  allerJouer(): void {
+    this.router.navigate(['/jouer']);
+  }
+
+  texteRaison(m: MatchEnLigneJoueur): string {
+    switch (m.raison) {
+      case 'adversaire_hors_ligne':
+        return `${m.adversaire.prenom} n'est pas connecté pour le moment.`;
+      case 'ma_partie_en_cours':
+        return 'Termine ta partie en cours avant de lancer ce match.';
+      case 'adversaire_occupe':
+        return `${m.adversaire.prenom} est déjà dans une partie.`;
+      default:
+        return '';
+    }
   }
 
   // ---------- Saisie des résultats de match ----------

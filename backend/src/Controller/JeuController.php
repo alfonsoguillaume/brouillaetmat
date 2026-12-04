@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Classement;
+use App\Entity\MatchEnLigne;
 use App\Entity\Partie;
 use App\Entity\Utilisateur;
+use App\Service\TournoiService;
 use Doctrine\ORM\EntityManagerInterface;
 use PChess\Chess\Chess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,6 +18,10 @@ use Symfony\Component\Routing\Attribute\Route;
 // Connecté = suffisant, pas de rôle particulier requis.
 class JeuController extends AbstractController
 {
+    public function __construct(private TournoiService $tournoiService)
+    {
+    }
+
     // Classement Elo du membre, créé à 800 pts si pas encore de ligne
     private function obtenirOuCreerClassement(Utilisateur $utilisateur, EntityManagerInterface $em): Classement
     {
@@ -80,7 +86,36 @@ class JeuController extends AbstractController
             $this->mettreAJourElo($partie, $resultat, $em);
         }
 
+        // match de tournoi : le résultat va au tournoi (jamais à l'Elo, la partie n'est pas classée)
+        $this->envoyerResultatAuTournoi($partie, $resultat);
+
         $em->flush();
+    }
+
+    // Enregistre le résultat d'une partie de tournoi dans le classement du tournoi
+    private function envoyerResultatAuTournoi(Partie $partie, string $resultat): void
+    {
+        $matchEnLigne = $partie->getMatchEnLigne();
+        if (!$matchEnLigne) {
+            return;
+        }
+
+        // joueur1 du match = plus petit identifiant, pas forcément le blanc
+        $joueur1EstBlanc = $partie->getJoueurBlancId()?->getId() === $matchEnLigne->getJoueur1Id()?->getId();
+        if ($resultat === 'nul') {
+            $resultatMatch = 'nul';
+        } elseif (($resultat === 'blanc') === $joueur1EstBlanc) {
+            $resultatMatch = 'joueur1';
+        } else {
+            $resultatMatch = 'joueur2';
+        }
+
+        $this->tournoiService->enregistrerMatch(
+            $matchEnLigne->getTournoisId(),
+            $matchEnLigne->getJoueur1Id(),
+            $matchEnLigne->getJoueur2Id(),
+            $resultatMatch
+        );
     }
 
     // Abandon immédiat, pas de confirmation adversaire (contrairement au nul)
@@ -186,28 +221,12 @@ class JeuController extends AbstractController
     // Règle: une seule partie active par membre.
     private function partieActivePour(Utilisateur $utilisateur, EntityManagerInterface $em): ?Partie
     {
-        return $em->getRepository(Partie::class)->createQueryBuilder('p')
-            ->where('(p.joueur_blanc_id = :u OR p.joueur_noir_id = :u)')
-            ->andWhere('p.statut IN (:statuts)')
-            // une partie terminée que j'ai déjà fermée ne m'est plus montrée
-            ->andWhere('NOT (p.statut = :fin AND ((p.joueur_blanc_id = :u AND p.fermee_par_blanc = true) OR (p.joueur_noir_id = :u AND p.fermee_par_noir = true)))')
-            ->setParameter('fin', 'terminee')
-            ->setParameter('u', $utilisateur)
-            ->setParameter('statuts', ['en_attente', 'en_cours', 'terminee', 'refusee'])
-            ->getQuery()
-            ->getOneOrNullResult();
+        return $em->getRepository(Partie::class)->partieActivePour($utilisateur);
     }
-
-    // seuil hors ligne (signal envoyé toutes les 5s, marge pour onglet en arrière-plan)
-    private const SEUIL_EN_LIGNE_SECONDES = 60;
 
     private function estEnLigne(Utilisateur $utilisateur): bool
     {
-        $derniere = $utilisateur->getDerniereActivite();
-        if (!$derniere) {
-            return false;
-        }
-        return (new \DateTime())->getTimestamp() - $derniere->getTimestamp() < self::SEUIL_EN_LIGNE_SECONDES;
+        return $utilisateur->estEnLigne();
     }
 
     // Signal de présence, envoyé en continu par le header.
@@ -284,11 +303,14 @@ class JeuController extends AbstractController
     {
         $blanc = $partie->getJoueurBlancId();
         $noir = $partie->getJoueurNoirId();
+        $tournoi = $partie->getMatchEnLigne()?->getTournoisId();
 
         return [
             'id' => $partie->getId(),
             'statut' => $partie->getStatut(),
             'classee' => $partie->isClassee(),
+            // rempli si c'est un match de tournoi
+            'tournoi' => $tournoi ? ['id' => $tournoi->getId(), 'nom' => $tournoi->getNom()] : null,
             'duree_secondes' => $partie->getDureeSecondes(),
             'joueur_blanc' => ['id' => $blanc?->getId(), 'nom' => $blanc?->getNom(), 'prenom' => $blanc?->getPrenom()],
             'joueur_noir' => ['id' => $noir?->getId(), 'nom' => $noir?->getNom(), 'prenom' => $noir?->getPrenom()],
@@ -361,6 +383,71 @@ class JeuController extends AbstractController
         $em->flush();
 
         return $this->json(['message' => 'Invitation envoyée.', 'id' => $partie->getId()], 201);
+    }
+
+    // Un des deux joueurs lance son match de tournoi en ligne (l'admin l'a prévu en ligne).
+    // Crée une invitation comme pour une partie libre, mais liée au match : pas d'Elo, couleurs au hasard.
+    #[Route('/api/jeu/tournoi/{id<\d+>}/lancer', name: 'api_jeu_tournoi_lancer', methods: ['POST'])]
+    public function lancerMatchTournoi(int $id, EntityManagerInterface $em): JsonResponse
+    {
+        /** @var Utilisateur $moi */
+        $moi = $this->getUser();
+
+        $matchEnLigne = $em->getRepository(MatchEnLigne::class)->find($id);
+        if (!$matchEnLigne) {
+            return $this->json(['message' => 'Match introuvable.'], 404);
+        }
+
+        $joueur1 = $matchEnLigne->getJoueur1Id();
+        $joueur2 = $matchEnLigne->getJoueur2Id();
+        if ($moi->getId() !== $joueur1->getId() && $moi->getId() !== $joueur2->getId()) {
+            return $this->json(['message' => 'Ce match ne vous concerne pas.'], 403);
+        }
+        $adversaire = $moi->getId() === $joueur1->getId() ? $joueur2 : $joueur1;
+
+        $tournoi = $matchEnLigne->getTournoisId();
+        if ($tournoi->getStatut() !== 'en_cours') {
+            return $this->json(['message' => 'Ce tournoi n\'est plus en cours.'], 409);
+        }
+
+        if ($this->tournoiService->matchDejaJoue($tournoi, $moi->getId(), $adversaire->getId())) {
+            return $this->json(['message' => 'Ce match a déjà été joué.'], 409);
+        }
+
+        // une demande ou une partie existe déjà pour ce match
+        foreach ($em->getRepository(Partie::class)->findBy(['match_en_ligne' => $matchEnLigne]) as $existante) {
+            if (in_array($existante->getStatut(), ['en_attente', 'en_cours', 'refusee'], true)) {
+                return $this->json(['message' => 'Une demande de partie existe déjà pour ce match.'], 409);
+            }
+        }
+
+        if ($this->partieActivePour($moi, $em)) {
+            return $this->json(['message' => 'Vous avez déjà une partie en attente ou en cours.'], 409);
+        }
+
+        if (!$adversaire->estEnLigne()) {
+            return $this->json(['message' => $adversaire->getPrenom() . ' n\'est pas connecté pour le moment.'], 409);
+        }
+
+        if ($this->partieActivePour($adversaire, $em)) {
+            return $this->json(['message' => 'Ce membre a déjà une partie en attente ou en cours.'], 409);
+        }
+
+        // le proposeur est blanc jusqu'à l'acceptation, les couleurs sont tirées à ce moment-là
+        $partie = new Partie();
+        $partie->setJoueurBlancId($moi);
+        $partie->setJoueurNoirId($adversaire);
+        $partie->setDate(new \DateTime());
+        $partie->setClassee(false);
+        $partie->setDureeSecondes($matchEnLigne->getDureeSecondes());
+        $partie->setCouleurProposeur('hasard');
+        $partie->setMatchEnLigne($matchEnLigne);
+        $partie->setStatut('en_attente');
+
+        $em->persist($partie);
+        $em->flush();
+
+        return $this->json(['message' => 'Demande envoyée.', 'id' => $partie->getId()], 201);
     }
 
     // Accepte invitation, démarre la partie (durée choisie à la proposition)

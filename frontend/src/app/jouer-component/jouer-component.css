@@ -461,3 +461,26 @@ select {
   border-color: #CE865A;
   color: #2D302C;
 }
+
+/* bandeau d'un match de tournoi */
+.bandeau-tournoi {
+  margin: 0 auto 1rem;
+  padding: 0.6rem 1rem;
+  max-width: 560px;
+  background-color: #688D6A;
+  border-radius: 8px;
+  color: #2D302C;
+  font-weight: bold;
+  text-align: center;
+}
+
+.retour-tournoi {
+  display: block;
+  margin: 1rem auto 0;
+  background: none;
+  border: none;
+  color: #D9A24B;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

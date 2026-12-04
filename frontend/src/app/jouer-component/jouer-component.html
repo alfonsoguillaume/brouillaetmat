@@ -1,6 +1,12 @@
 <div class="jouer-page">
   <h2>Jouer</h2>
 
+  @if (maPartie?.tournoi; as tournoi) {
+    <div class="bandeau-tournoi" role="status">
+      🏆 Match du tournoi « {{ tournoi.nom }} »
+    </div>
+  }
+
   @if (chargementInitial) {
     <p>Chargement...</p>
   } @else if (!maPartie) {
@@ -93,7 +99,7 @@
         En attente de réponse de
         <strong>{{ maPartie.joueur_noir.prenom }} {{ maPartie.joueur_noir.nom }}</strong>...
       </p>
-      <p class="detail-partie">{{ maPartie.classee ? 'Partie classée' : 'Partie libre (non classée)' }}</p>
+      <p class="detail-partie">{{ typePartie() }}</p>
       <button class="btn-refuser" (click)="demanderConfirmationAnnulation()">Annuler l'invitation</button>
     </div>
 
@@ -104,7 +110,7 @@
         <strong>{{ maPartie.joueur_blanc.prenom }} {{ maPartie.joueur_blanc.nom }}</strong>
         vous propose une partie !
       </p>
-      <p class="detail-partie">{{ maPartie.classee ? 'Partie classée' : 'Partie libre (non classée)' }}</p>
+      <p class="detail-partie">{{ typePartie() }}</p>
 
       @if (messageErreurAcceptation) {
         <p class="erreur">{{ messageErreurAcceptation }}</p>
@@ -127,7 +133,7 @@
       </p>
       <p class="detail-partie">
         Vous jouez les {{ maPartie.je_suis_blanc ? 'blancs' : 'noirs' }} —
-        {{ maPartie.classee ? 'partie classée' : 'partie libre' }}
+        {{ typePartie().toLowerCase() }}
       </p>
 
       @if (maPartie.fen) {
@@ -199,6 +205,9 @@
       }
 
       <button class="btn-primary" (click)="fermerPartieTerminee()">Fermer</button>
+      @if (maPartie.tournoi) {
+        <button type="button" class="retour-tournoi" (click)="retourAuTournoi()">Retour au tournoi</button>
+      }
     </div>
 
   }

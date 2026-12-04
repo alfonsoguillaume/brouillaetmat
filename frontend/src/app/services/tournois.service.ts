@@ -46,7 +46,22 @@ export interface MatchPlanifie {
   joueur2_id: number;
   joueur2_nom: string;
   joue: boolean;
+  en_ligne: boolean;
+  duree_secondes: number | null; // 0 = sans limite
+  partie_statut: string | null; // en_attente, en_cours ou refusee
   resultat: string | null;
+}
+
+// un de mes matchs de tournoi à jouer en ligne
+export interface MatchEnLigneJoueur {
+  match_id: number;
+  tournoi_id: number;
+  tournoi_nom: string;
+  duree_secondes: number;
+  adversaire: { id: number; nom: string; prenom: string; en_ligne: boolean };
+  partie: { id: number; statut: string; je_suis_proposeur: boolean | null } | null;
+  peut_lancer: boolean;
+  raison: 'adversaire_hors_ligne' | 'ma_partie_en_cours' | 'adversaire_occupe' | null;
 }
 
 @Injectable({providedIn: 'root'})
@@ -106,6 +121,24 @@ export class TournoisService {
 
   listeMatchs(tournoiId: number) {
     return this.http.get<MatchPlanifie[]>(`${this.apiUrl}/${tournoiId}/matchs`);
+  }
+
+  // admin : passe un match en ligne (ou change sa durée)
+  passerEnLigne(tournoiId: number, joueur1Id: number, joueur2Id: number, duree: number) {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/${tournoiId}/matchs/en-ligne`, {
+      joueur1_id: joueur1Id,
+      joueur2_id: joueur2Id,
+      duree,
+    });
+  }
+
+  // admin : remet un match en physique
+  repasserEnPhysique(tournoiId: number, joueur1Id: number, joueur2Id: number) {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${tournoiId}/matchs/en-ligne/${joueur1Id}/${joueur2Id}`);
+  }
+
+  mesMatchsEnLigne() {
+    return this.http.get<MatchEnLigneJoueur[]>(`${this.apiUrl}/mes-matchs-en-ligne`);
   }
 
   terminerTournoi(id: number) {

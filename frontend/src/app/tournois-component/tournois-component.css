@@ -317,3 +317,88 @@ textarea {
   border: 1.5px solid #7D9982;
   color: #D9A24B;
 }
+
+/* ---------- Matchs en ligne ---------- */
+
+.mes-matchs {
+  margin: 1.5rem 0;
+}
+
+.carte-match-en-ligne {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid #7D9982;
+  border-top: 4px solid #CE865A;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.titre-match-en-ligne {
+  color: #D9A24B;
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+.detail-match-en-ligne,
+.raison {
+  color: #D9A24B;
+  font-size: 0.95rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.point-statut {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background-color: #8a8a8a;
+}
+
+.point-statut.en-ligne {
+  background-color: #688D6A;
+}
+
+.etiquette-en-ligne {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  background-color: #688D6A;
+  border-radius: 10px;
+  color: #2D302C;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.actions-match {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-left: 0.5rem;
+}
+
+.select-duree {
+  width: auto;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.85rem;
+}
+
+.btn-en-ligne {
+  padding: 0.2rem 0.6rem;
+  background-color: transparent;
+  border: 1.5px solid #7D9982;
+  border-radius: 8px;
+  color: #D9A24B;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* bouton "Lancer le match" non cliquable : grisé, pas d'effet au survol */
+.carte-match-en-ligne .btn-primary:disabled,
+.carte-match-en-ligne .btn-primary:disabled:hover,
+.carte-match-en-ligne .btn-primary:disabled:focus {
+  background-color: #7D9982;
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}

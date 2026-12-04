@@ -2,10 +2,13 @@
 
 namespace App\Controller;
 
+use App\Entity\MatchEnLigne;
 use App\Entity\MatchTournoi;
 use App\Entity\Participation;
+use App\Entity\Partie;
 use App\Entity\Tournois;
 use App\Entity\Utilisateur;
+use App\Service\TournoiService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -160,39 +163,6 @@ class TournoisController extends AbstractController
         return $this->json(['message' => 'Tournoi mis à jour.']);
     }
 
-    // vrai si chaque paire a joué une fois (vérifie chaque paire, pas juste le total de lignes)
-    private function tousLesMatchsJoues(Tournois $tournoi, EntityManagerInterface $em): bool
-    {
-        $participations = $em->getRepository(Participation::class)->findBy(['tournois_id' => $tournoi]);
-        $joueurs = array_map(fn(Participation $p) => $p->getUtilisateurId(), $participations);
-
-        $nombreJoueurs = count($joueurs);
-        if ($nombreJoueurs < 2) {
-            // moins de 2 participants, rien à terminer automatiquement
-            return false;
-        }
-
-        $dejaJoues = [];
-        foreach ($em->getRepository(MatchTournoi::class)->findBy(['tournois_id' => $tournoi]) as $match) {
-            $idA = $match->getJoueur1Id()->getId();
-            $idB = $match->getJoueur2Id()->getId();
-            $cle = min($idA, $idB) . '-' . max($idA, $idB);
-            $dejaJoues[$cle] = true;
-        }
-
-        for ($i = 0; $i < $nombreJoueurs; $i++) {
-            for ($j = $i + 1; $j < $nombreJoueurs; $j++) {
-                $cle = min($joueurs[$i]->getId(), $joueurs[$j]->getId()) . '-' . max($joueurs[$i]->getId(), $joueurs[$j]->getId());
-                if (!isset($dejaJoues[$cle])) {
-                    // cette paire n'a pas joué, pas terminé
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
     // Liste complète des matchs round-robin, croisée avec les matchs déjà saisis
     #[Route('/api/tournois/{id<\d+>}/matchs', name: 'api_tournoi_matchs_liste', methods: ['GET'])]
     public function listeMatchs(int $id, EntityManagerInterface $em): JsonResponse
@@ -214,6 +184,12 @@ class TournoisController extends AbstractController
             $dejaJoues[$cle] = $match;
         }
 
+        // matchs que l'admin a choisi de jouer en ligne, indexés par paire
+        $enLigne = [];
+        foreach ($em->getRepository(MatchEnLigne::class)->findBy(['tournois_id' => $tournoi]) as $ml) {
+            $enLigne[TournoiService::cle($ml->getJoueur1Id()->getId(), $ml->getJoueur2Id()->getId())] = $ml;
+        }
+
         $resultat = [];
         $nombreJoueurs = count($joueurs);
         for ($i = 0; $i < $nombreJoueurs; $i++) {
@@ -222,6 +198,17 @@ class TournoisController extends AbstractController
                 $joueurB = $joueurs[$j];
                 $cle = min($joueurA->getId(), $joueurB->getId()) . '-' . max($joueurA->getId(), $joueurB->getId());
                 $match = $dejaJoues[$cle] ?? null;
+                $matchEnLigne = $enLigne[$cle] ?? null;
+
+                // partie liée encore ouverte (invitation envoyée ou en cours)
+                $statutPartie = null;
+                if ($matchEnLigne) {
+                    foreach ($em->getRepository(Partie::class)->findBy(['match_en_ligne' => $matchEnLigne]) as $partie) {
+                        if (in_array($partie->getStatut(), ['en_attente', 'en_cours', 'refusee'], true)) {
+                            $statutPartie = $partie->getStatut();
+                        }
+                    }
+                }
 
                 $resultat[] = [
                     'joueur1_id' => $joueurA->getId(),
@@ -229,6 +216,9 @@ class TournoisController extends AbstractController
                     'joueur2_id' => $joueurB->getId(),
                     'joueur2_nom' => $joueurB->getPrenom() . ' ' . $joueurB->getNom(),
                     'joue' => $match !== null,
+                    'en_ligne' => $matchEnLigne !== null,
+                    'duree_secondes' => $matchEnLigne?->getDureeSecondes(),
+                    'partie_statut' => $statutPartie,
                     'resultat' => $match?->getResultat(),
                 ];
             }
@@ -239,7 +229,7 @@ class TournoisController extends AbstractController
 
     // Enregistre un résultat, met à jour les points (victoire=1, nul=0,5, défaite=0)
     #[Route('/api/tournois/{id<\d+>}/matchs', name: 'api_tournoi_match_saisir', methods: ['POST'])]
-    public function saisirMatch(int $id, Request $request, EntityManagerInterface $em): JsonResponse
+    public function saisirMatch(int $id, Request $request, EntityManagerInterface $em, TournoiService $tournoiService): JsonResponse
     {
         $tournoi = $em->getRepository(Tournois::class)->find($id);
         if (!$tournoi) {
@@ -269,7 +259,7 @@ class TournoisController extends AbstractController
         $participation1 = $em->getRepository(Participation::class)->findOneBy(['tournois_id' => $tournoi, 'utilisateur_id' => $joueur1]);
         $participation2 = $em->getRepository(Participation::class)->findOneBy(['tournois_id' => $tournoi, 'utilisateur_id' => $joueur2]);
 
-        if (!$participation1 || !$participation2) {
+        if (!$joueur1 || !$joueur2 || !$participation1 || !$participation2) {
             return $this->json(['message' => 'Les deux joueurs doivent être inscrits à ce tournoi.'], 400);
         }
 
@@ -284,33 +274,207 @@ class TournoisController extends AbstractController
             }
         }
 
-        $match = new MatchTournoi();
-        $match->setTournoisId($tournoi);
-        $match->setJoueur1Id($joueur1);
-        $match->setJoueur2Id($joueur2);
-        $match->setResultat($resultat);
-        $match->setDateSaisie(new \DateTime());
-        $em->persist($match);
-
-        // points selon résultat
-        [$pointsJoueur1, $pointsJoueur2] = match ($resultat) {
-            'joueur1' => [1.0, 0.0],
-            'joueur2' => [0.0, 1.0],
-            'nul' => [0.5, 0.5],
-        };
-
-        $participation1->setResultat((string)((float)($participation1->getResultat() ?? 0) + $pointsJoueur1));
-        $participation2->setResultat((string)((float)($participation2->getResultat() ?? 0) + $pointsJoueur2));
-
-        // flush avant de vérifier la fin, sinon ce match ne serait pas encore visible en base
-        $em->flush();
-
-        if ($this->tousLesMatchsJoues($tournoi, $em)) {
-            $tournoi->setStatut('termine');
-            $em->flush();
+        // match prévu en ligne : refus si la partie est en cours, sinon on supprime l'invitation en attente
+        $matchEnLigne = $this->trouverMatchEnLigne($tournoi, (int)$joueur1Id, (int)$joueur2Id, $em);
+        if ($matchEnLigne) {
+            $parties = $em->getRepository(Partie::class)->findBy(['match_en_ligne' => $matchEnLigne]);
+            foreach ($parties as $partie) {
+                if ($partie->getStatut() === 'en_cours') {
+                    return $this->json(['message' => 'Ce match est en cours de jeu en ligne, il doit se terminer en ligne.'], 409);
+                }
+            }
+            foreach ($parties as $partie) {
+                if (in_array($partie->getStatut(), ['en_attente', 'refusee'], true)) {
+                    $em->remove($partie);
+                }
+            }
         }
 
+        // points, enregistrement et fin automatique du tournoi
+        $tournoiService->enregistrerMatch($tournoi, $joueur1, $joueur2, $resultat);
+
         return $this->detail($id, $em);
+    }
+
+    // ---------- Matchs joués en ligne ----------
+
+    // durées permises, en secondes (0 = sans limite)
+    private const DUREES_PERMISES = [0, 300, 600, 900, 1800, 3600];
+
+    private function trouverMatchEnLigne(Tournois $tournoi, int $idA, int $idB, EntityManagerInterface $em): ?MatchEnLigne
+    {
+        return $em->getRepository(MatchEnLigne::class)->createQueryBuilder('m')
+            ->where('m.tournois_id = :tournoi AND m.joueur1_id = :petit AND m.joueur2_id = :grand')
+            ->setParameter('tournoi', $tournoi)
+            ->setParameter('petit', min($idA, $idB))
+            ->setParameter('grand', max($idA, $idB))
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    // Admin : passe un match en ligne (ou change sa durée) tant que personne n'a envoyé de demande
+    #[Route('/api/tournois/{id<\d+>}/matchs/en-ligne', name: 'api_tournoi_match_en_ligne', methods: ['POST'])]
+    public function passerMatchEnLigne(int $id, Request $request, EntityManagerInterface $em, TournoiService $tournoiService): JsonResponse
+    {
+        $tournoi = $em->getRepository(Tournois::class)->find($id);
+        if (!$tournoi) {
+            return $this->json(['message' => 'Tournoi introuvable.'], 404);
+        }
+
+        if ($tournoi->getStatut() !== 'en_cours') {
+            return $this->json(['message' => 'Le tournoi doit être en cours.'], 409);
+        }
+
+        $data = json_decode($request->getContent(), true);
+        $idA = $data['joueur1_id'] ?? null;
+        $idB = $data['joueur2_id'] ?? null;
+        $duree = $data['duree'] ?? null;
+        if (!is_int($idA) || !is_int($idB) || $idA === $idB) {
+            return $this->json(['message' => 'Choisissez deux joueurs différents.'], 400);
+        }
+        if (!in_array($duree, self::DUREES_PERMISES, true)) {
+            return $this->json(['message' => 'Durée invalide.'], 400);
+        }
+
+        // joueur1 = plus petit identifiant, toujours
+        $petit = $em->getRepository(Utilisateur::class)->find(min($idA, $idB));
+        $grand = $em->getRepository(Utilisateur::class)->find(max($idA, $idB));
+        if (!$petit || !$grand
+            || !$em->getRepository(Participation::class)->findOneBy(['tournois_id' => $tournoi, 'utilisateur_id' => $petit])
+            || !$em->getRepository(Participation::class)->findOneBy(['tournois_id' => $tournoi, 'utilisateur_id' => $grand])) {
+            return $this->json(['message' => 'Les deux joueurs doivent être inscrits à ce tournoi.'], 400);
+        }
+
+        if ($tournoiService->matchDejaJoue($tournoi, $idA, $idB)) {
+            return $this->json(['message' => 'Ce match a déjà été joué.'], 409);
+        }
+
+        $matchEnLigne = $this->trouverMatchEnLigne($tournoi, $idA, $idB, $em);
+        if ($matchEnLigne) {
+            // durée changée seulement si aucune demande n'est partie
+            foreach ($em->getRepository(Partie::class)->findBy(['match_en_ligne' => $matchEnLigne]) as $partie) {
+                if (in_array($partie->getStatut(), ['en_attente', 'en_cours', 'refusee'], true)) {
+                    return $this->json(['message' => 'Une demande de partie est déjà partie pour ce match.'], 409);
+                }
+            }
+        } else {
+            $matchEnLigne = new MatchEnLigne();
+            $matchEnLigne->setTournoisId($tournoi);
+            $matchEnLigne->setJoueur1Id($petit);
+            $matchEnLigne->setJoueur2Id($grand);
+            $em->persist($matchEnLigne);
+        }
+
+        $matchEnLigne->setDureeSecondes($duree);
+        $em->flush();
+
+        return $this->json(['message' => 'Match à jouer en ligne.']);
+    }
+
+    // Admin : remet un match en physique. Impossible une fois la partie commencée.
+    #[Route('/api/tournois/{id<\d+>}/matchs/en-ligne/{a<\d+>}/{b<\d+>}', name: 'api_tournoi_match_physique', methods: ['DELETE'])]
+    public function repasserMatchEnPhysique(int $id, int $a, int $b, EntityManagerInterface $em): JsonResponse
+    {
+        $tournoi = $em->getRepository(Tournois::class)->find($id);
+        if (!$tournoi) {
+            return $this->json(['message' => 'Tournoi introuvable.'], 404);
+        }
+
+        $matchEnLigne = $this->trouverMatchEnLigne($tournoi, $a, $b, $em);
+        if (!$matchEnLigne) {
+            return $this->json(['message' => 'Ce match est déjà en physique.']);
+        }
+
+        $parties = $em->getRepository(Partie::class)->findBy(['match_en_ligne' => $matchEnLigne]);
+        foreach ($parties as $partie) {
+            if (in_array($partie->getStatut(), ['en_cours', 'terminee'], true)) {
+                return $this->json(['message' => 'La partie a commencé : elle doit se terminer en ligne.'], 409);
+            }
+        }
+
+        // invitation en attente ou refusée : supprimée avec le passage en physique
+        foreach ($parties as $partie) {
+            $em->remove($partie);
+        }
+        $em->remove($matchEnLigne);
+        $em->flush();
+
+        return $this->json(['message' => 'Match remis en physique.']);
+    }
+
+    // Les matchs en ligne que je dois jouer, avec l'état de l'adversaire et de la demande
+    #[Route('/api/tournois/mes-matchs-en-ligne', name: 'api_tournois_mes_matchs_en_ligne', methods: ['GET'])]
+    public function mesMatchsEnLigne(EntityManagerInterface $em, TournoiService $tournoiService): JsonResponse
+    {
+        /** @var Utilisateur $moi */
+        $moi = $this->getUser();
+
+        $matchs = $em->getRepository(MatchEnLigne::class)->createQueryBuilder('m')
+            ->join('m.tournois_id', 't')
+            ->where('(m.joueur1_id = :moi OR m.joueur2_id = :moi)')
+            ->andWhere('t.statut = :statut')
+            ->setParameter('moi', $moi)
+            ->setParameter('statut', 'en_cours')
+            ->getQuery()
+            ->getResult();
+
+        $partieRepo = $em->getRepository(Partie::class);
+        $maPartieActive = $partieRepo->partieActivePour($moi);
+
+        $resultat = [];
+        foreach ($matchs as $m) {
+            $adversaire = $m->getJoueur1Id()->getId() === $moi->getId() ? $m->getJoueur2Id() : $m->getJoueur1Id();
+            $tournoi = $m->getTournoisId();
+
+            // match déjà joué : plus rien à faire
+            if ($tournoiService->matchDejaJoue($tournoi, $moi->getId(), $adversaire->getId())) {
+                continue;
+            }
+
+            $partieLiee = null;
+            foreach ($partieRepo->findBy(['match_en_ligne' => $m]) as $partie) {
+                if (in_array($partie->getStatut(), ['en_attente', 'en_cours', 'refusee'], true)) {
+                    $partieLiee = $partie;
+                }
+            }
+
+            // pourquoi on ne peut pas lancer (null = on peut)
+            $raison = null;
+            if ($partieLiee === null) {
+                if (!$adversaire->estEnLigne()) {
+                    $raison = 'adversaire_hors_ligne';
+                } elseif ($maPartieActive !== null) {
+                    $raison = 'ma_partie_en_cours';
+                } elseif ($partieRepo->partieActivePour($adversaire) !== null) {
+                    $raison = 'adversaire_occupe';
+                }
+            }
+
+            $resultat[] = [
+                'match_id' => $m->getId(),
+                'tournoi_id' => $tournoi->getId(),
+                'tournoi_nom' => $tournoi->getNom(),
+                'duree_secondes' => $m->getDureeSecondes(),
+                'adversaire' => [
+                    'id' => $adversaire->getId(),
+                    'nom' => $adversaire->getNom(),
+                    'prenom' => $adversaire->getPrenom(),
+                    'en_ligne' => $adversaire->estEnLigne(),
+                ],
+                'partie' => $partieLiee === null ? null : [
+                    'id' => $partieLiee->getId(),
+                    'statut' => $partieLiee->getStatut(),
+                    // en attente : le proposeur est toujours le joueur blanc
+                    'je_suis_proposeur' => $partieLiee->getStatut() === 'en_cours'
+                        ? null
+                        : $partieLiee->getJoueurBlancId()?->getId() === $moi->getId(),
+                ],
+                'peut_lancer' => $partieLiee === null && $raison === null,
+                'raison' => $raison,
+            ];
+        }
+
+        return $this->json($resultat);
     }
 
     // Termine un tournoi, classement déjà calculé au fil des matchs (rien à recalculer)
