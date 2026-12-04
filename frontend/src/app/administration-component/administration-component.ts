@@ -27,6 +27,8 @@ export class AdministrationComponent implements OnDestroy {
   inscriptions: InscriptionEnAttente[] = [];
   modaleOuverte = false;
   confirmationEnCours: { id: number; action: 'valider' | 'refuser' } | null = null;
+  // message du serveur si l'inscription a déjà été traitée
+  messageErreurInscription = '';
 
   // --- Liste des membres ---
   membres: Membre[] = [];
@@ -121,11 +123,13 @@ export class AdministrationComponent implements OnDestroy {
   }
 
   demanderConfirmation(id: number, action: 'valider' | 'refuser'): void {
+    this.messageErreurInscription = '';
     this.confirmationEnCours = {id, action};
   }
 
   annulerConfirmation(): void {
     this.confirmationEnCours = null;
+    this.messageErreurInscription = '';
   }
 
   confirmer(): void {
@@ -146,6 +150,12 @@ export class AdministrationComponent implements OnDestroy {
         if (action === 'valider') {
           this.chargerMembres();
         }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        // déjà traitée : on garde la fenêtre ouverte avec le message, et on recharge la liste
+        this.messageErreurInscription = err.error?.message ?? 'Une erreur est survenue, réessaie plus tard.';
+        this.chargerInscriptions();
         this.cdr.detectChanges();
       }
     });

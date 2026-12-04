@@ -51,6 +51,11 @@ class AdminController extends AbstractController
             return $this->json(['message' => 'Utilisateur introuvable.'], 404);
         }
 
+        // seule une inscription encore en attente peut être validée
+        if ($utilisateur->getStatutInscription() !== 'en_attente') {
+            return $this->json(['message' => 'Cette inscription a déjà été traitée.'], 409);
+        }
+
         $utilisateur->setStatutInscription('valide');
         $em->flush();
 
@@ -65,6 +70,11 @@ class AdminController extends AbstractController
 
         if (!$utilisateur) {
             return $this->json(['message' => 'Utilisateur introuvable.'], 404);
+        }
+
+        // seule une inscription encore en attente peut être refusée (sinon on supprimerait un vrai membre)
+        if ($utilisateur->getStatutInscription() !== 'en_attente') {
+            return $this->json(['message' => 'Cette inscription a déjà été traitée.'], 409);
         }
 
         $em->remove($utilisateur);

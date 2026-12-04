@@ -49,13 +49,18 @@
 @if (confirmationEnCours) {
   <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmation()">
     <div class="confirmation-contenu">
-      @if (confirmationEnCours.action === 'valider') {
-        <p>Êtes-vous sûr de vouloir l'ajouter au site ?</p>
+      @if (messageErreurInscription) {
+        <p class="erreur">{{ messageErreurInscription }}</p>
+        <button (click)="annulerConfirmation()">OK</button>
       } @else {
-        <p>Êtes-vous sûr de vouloir le refuser et supprimer sa demande ?</p>
+        @if (confirmationEnCours.action === 'valider') {
+          <p>Êtes-vous sûr de vouloir l'ajouter au site ?</p>
+        } @else {
+          <p>Êtes-vous sûr de vouloir le refuser et supprimer sa demande ?</p>
+        }
+        <button (click)="confirmer()">Oui</button>
+        <button (click)="annulerConfirmation()">Annuler</button>
       }
-      <button (click)="confirmer()">Oui</button>
-      <button (click)="annulerConfirmation()">Annuler</button>
     </div>
   </div>
 }
