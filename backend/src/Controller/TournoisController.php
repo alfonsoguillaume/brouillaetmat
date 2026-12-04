@@ -8,6 +8,7 @@ use App\Entity\Participation;
 use App\Entity\Partie;
 use App\Entity\Tournois;
 use App\Entity\Utilisateur;
+use App\Service\LongueurTexteService;
 use App\Service\TournoiService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -113,7 +114,7 @@ class TournoisController extends AbstractController
     // ---------- Créer / modifier / supprimer un tournoi ----------
 
     #[Route('/api/tournois', name: 'api_tournoi_creer', methods: ['POST'])]
-    public function creer(Request $request, EntityManagerInterface $em): JsonResponse
+    public function creer(Request $request, EntityManagerInterface $em, LongueurTexteService $longueurTexteService): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
 
@@ -121,7 +122,17 @@ class TournoisController extends AbstractController
             return $this->json(['message' => 'Le nom et la date sont obligatoires.'], 400);
         }
 
-        $dateTournoi = new \DateTime($data['date']);
+        $erreurLongueur = $longueurTexteService->erreur($data, ['nom' => 255]);
+        if ($erreurLongueur !== null) {
+            return $this->json(['message' => $erreurLongueur], 400);
+        }
+
+        try {
+            $dateTournoi = new \DateTime($data['date']);
+        } catch (\Throwable $e) {
+            return $this->json(['message' => 'La date du tournoi est invalide.'], 400);
+        }
+
         if ($dateTournoi < new \DateTime('today')) {
             return $this->json(['message' => 'La date du tournoi ne peut pas être dans le passé.'], 400);
         }
@@ -138,7 +149,7 @@ class TournoisController extends AbstractController
     }
 
     #[Route('/api/tournois/{id<\d+>}', name: 'api_tournoi_modifier', methods: ['PATCH'])]
-    public function modifier(int $id, Request $request, EntityManagerInterface $em): JsonResponse
+    public function modifier(int $id, Request $request, EntityManagerInterface $em, LongueurTexteService $longueurTexteService): JsonResponse
     {
         $tournoi = $em->getRepository(Tournois::class)->find($id);
         if (!$tournoi) {
@@ -151,7 +162,17 @@ class TournoisController extends AbstractController
             return $this->json(['message' => 'Le nom et la date sont obligatoires.'], 400);
         }
 
-        $dateTournoi = new \DateTime($data['date']);
+        $erreurLongueur = $longueurTexteService->erreur($data, ['nom' => 255]);
+        if ($erreurLongueur !== null) {
+            return $this->json(['message' => $erreurLongueur], 400);
+        }
+
+        try {
+            $dateTournoi = new \DateTime($data['date']);
+        } catch (\Throwable $e) {
+            return $this->json(['message' => 'La date du tournoi est invalide.'], 400);
+        }
+
         if ($dateTournoi < new \DateTime('today')) {
             return $this->json(['message' => 'La date du tournoi ne peut pas être dans le passé.'], 400);
         }

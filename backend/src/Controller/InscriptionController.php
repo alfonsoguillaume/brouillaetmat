@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Utilisateur;
 use App\Service\EmailUniciteService;
+use App\Service\LongueurTexteService;
 use App\Service\LimiteurAppelsService;
 use App\Service\PolitiqueMotDePasseService;
 use App\Service\PseudoUniciteService;
@@ -29,6 +30,7 @@ class InscriptionController extends AbstractController
         EmailUniciteService                                            $emailUniciteService,
         PolitiqueMotDePasseService                                     $politiqueMotDePasseService,
         TelephoneService                                                $telephoneService,
+        LongueurTexteService                                            $longueurTexteService,
         LimiteurAppelsService                                           $limiteurAppelsService,
         #[Autowire(service: 'limiter.inscription')] RateLimiterFactory $inscriptionLimiter
     ): JsonResponse
@@ -48,6 +50,12 @@ class InscriptionController extends AbstractController
             if (empty($data[$champ])) {
                 return $this->json(['message' => "Le champ \"$champ\" est obligatoire."], 400);
             }
+        }
+
+        // textes trop longs ou pas du texte
+        $erreurLongueur = $longueurTexteService->erreur($data, ['nom' => 255, 'prenom' => 255, 'pseudo' => 191, 'email' => 191, 'email_tuteur' => 255]);
+        if ($erreurLongueur !== null) {
+            return $this->json(['message' => $erreurLongueur], 400);
         }
 
         // 2. format email (jamais confiance au frontend)

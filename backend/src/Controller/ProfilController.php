@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Service\EmailUniciteService;
 use App\Service\GenerateurTokenService;
+use App\Service\LongueurTexteService;
 use App\Service\NotificationEmailService;
 use App\Service\PolitiqueMotDePasseService;
 use App\Service\PseudoUniciteService;
@@ -41,7 +42,7 @@ class ProfilController extends AbstractController
 
     // Modifie le profil connecté (pas l'email ni la date de naissance, non modifiables ici)
     #[Route('/api/profil', name: 'api_profil_modifier', methods: ['PATCH'])]
-    public function modifierProfil(Request $request, EntityManagerInterface $em, PseudoUniciteService $pseudoUniciteService, TelephoneService $telephoneService): JsonResponse
+    public function modifierProfil(Request $request, EntityManagerInterface $em, PseudoUniciteService $pseudoUniciteService, TelephoneService $telephoneService, LongueurTexteService $longueurTexteService): JsonResponse
     {
         /** @var Utilisateur $utilisateur */
         $utilisateur = $this->getUser();
@@ -52,6 +53,11 @@ class ProfilController extends AbstractController
             if (empty($data[$champ])) {
                 return $this->json(['message' => "Le champ \"$champ\" est obligatoire."], 400);
             }
+        }
+
+        $erreurLongueur = $longueurTexteService->erreur($data, ['nom' => 255, 'prenom' => 255, 'pseudo' => 191, 'email_tuteur' => 255]);
+        if ($erreurLongueur !== null) {
+            return $this->json(['message' => $erreurLongueur], 400);
         }
 
         // vérifie que le pseudo n'est pas pris par un autre
@@ -65,6 +71,11 @@ class ProfilController extends AbstractController
 
         if (!empty($data['email_tuteur']) && !filter_var($data['email_tuteur'], FILTER_VALIDATE_EMAIL)) {
             return $this->json(['message' => 'Le format de l\'email du tuteur légal est invalide.'], 400);
+        }
+
+        // un membre mineur doit toujours avoir l'email de son tuteur légal
+        if ((new \DateTime())->diff($utilisateur->getDateNaissance())->y < 18 && empty($data['email_tuteur'])) {
+            return $this->json(['message' => 'L\'email du tuteur légal est obligatoire pour un membre mineur.'], 400);
         }
 
         $utilisateur->setNom($data['nom']);
@@ -132,6 +143,7 @@ class ProfilController extends AbstractController
         NotificationEmailService    $notificationEmailService,
         EmailUniciteService         $emailUniciteService,
         GenerateurTokenService      $generateurTokenService,
+        LongueurTexteService        $longueurTexteService,
         #[Autowire('%app.frontend_url%')] string $urlSite
     ): JsonResponse
     {
@@ -141,6 +153,11 @@ class ProfilController extends AbstractController
 
         if (empty($data['mot_de_passe_actuel']) || empty($data['nouvel_email'])) {
             return $this->json(['message' => 'Le mot de passe actuel et le nouvel email sont obligatoires.'], 400);
+        }
+
+        $erreurLongueur = $longueurTexteService->erreur($data, ['mot_de_passe_actuel' => 255, 'nouvel_email' => 191]);
+        if ($erreurLongueur !== null) {
+            return $this->json(['message' => $erreurLongueur], 400);
         }
 
         if (!$passwordHasher->isPasswordValid($utilisateur, $data['mot_de_passe_actuel'])) {

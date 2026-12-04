@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Utilisateur;
 use App\Service\EmailUniciteService;
+use App\Service\LongueurTexteService;
 use App\Service\PseudoUniciteService;
 use App\Service\TelephoneService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -129,7 +130,7 @@ class AdminController extends AbstractController
 
     // Modifie un membre (mêmes champs/règles que /api/profil, mais pour un autre utilisateur)
     #[Route('/api/admin/membres/{id<\d+>}', name: 'api_admin_membre_modifier', methods: ['PATCH'])]
-    public function modifierMembre(int $id, Request $request, EntityManagerInterface $em, PseudoUniciteService $pseudoUniciteService, EmailUniciteService $emailUniciteService, TelephoneService $telephoneService): JsonResponse
+    public function modifierMembre(int $id, Request $request, EntityManagerInterface $em, PseudoUniciteService $pseudoUniciteService, EmailUniciteService $emailUniciteService, TelephoneService $telephoneService, LongueurTexteService $longueurTexteService): JsonResponse
     {
         $utilisateur = $this->recupererMembreModifiable($id, $em);
         if ($utilisateur instanceof JsonResponse) {
@@ -143,6 +144,11 @@ class AdminController extends AbstractController
             if (empty($data[$champ])) {
                 return $this->json(['message' => "Le champ \"$champ\" est obligatoire."], 400);
             }
+        }
+
+        $erreurLongueur = $longueurTexteService->erreur($data, ['nom' => 255, 'prenom' => 255, 'pseudo' => 191, 'email' => 191, 'email_tuteur' => 255]);
+        if ($erreurLongueur !== null) {
+            return $this->json(['message' => $erreurLongueur], 400);
         }
 
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
@@ -163,6 +169,11 @@ class AdminController extends AbstractController
 
         if (!empty($data['email_tuteur']) && !filter_var($data['email_tuteur'], FILTER_VALIDATE_EMAIL)) {
             return $this->json(['message' => 'Le format de l\'email du tuteur légal est invalide.'], 400);
+        }
+
+        // un membre mineur doit toujours avoir l'email de son tuteur légal
+        if ((new \DateTime())->diff($utilisateur->getDateNaissance())->y < 18 && empty($data['email_tuteur'])) {
+            return $this->json(['message' => 'L\'email du tuteur légal est obligatoire pour un membre mineur.'], 400);
         }
 
         $utilisateur->setNom($data['nom']);

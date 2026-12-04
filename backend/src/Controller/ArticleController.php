@@ -55,6 +55,10 @@ class ArticleController extends AbstractController
             return $this->json(['message' => 'Le titre et le contenu sont obligatoires.'], 400);
         }
 
+        if (mb_strlen($titre) > 255) {
+            return $this->json(['message' => 'Le titre ne doit pas dépasser 255 caractères.'], 400);
+        }
+
         /** @var Utilisateur $utilisateur */
         $utilisateur = $this->getUser();
 
@@ -98,6 +102,10 @@ class ArticleController extends AbstractController
 
         if (empty($titre) || empty($contenu)) {
             return $this->json(['message' => 'Le titre et le contenu sont obligatoires.'], 400);
+        }
+
+        if (mb_strlen($titre) > 255) {
+            return $this->json(['message' => 'Le titre ne doit pas dépasser 255 caractères.'], 400);
         }
 
         /** @var Utilisateur $utilisateur */

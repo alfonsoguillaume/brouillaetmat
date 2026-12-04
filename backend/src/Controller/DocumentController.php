@@ -86,6 +86,10 @@ class DocumentController extends AbstractController
             return $this->json(['message' => 'Le nom du dossier est obligatoire.'], 400);
         }
 
+        if (!is_string($data['nom']) || mb_strlen($data['nom']) > 255) {
+            return $this->json(['message' => 'Le nom du dossier ne doit pas dépasser 255 caractères.'], 400);
+        }
+
         /** @var Utilisateur $utilisateur */
         $utilisateur = $this->getUser();
 
@@ -133,6 +137,10 @@ class DocumentController extends AbstractController
 
         if (empty($nom)) {
             return $this->json(['message' => 'Le nom du document est obligatoire.'], 400);
+        }
+
+        if (mb_strlen($nom) > 255) {
+            return $this->json(['message' => 'Le nom du document ne doit pas dépasser 255 caractères.'], 400);
         }
 
         if (!$fichier) {
@@ -195,10 +203,15 @@ class DocumentController extends AbstractController
             return $this->json(['message' => 'Fichier introuvable sur le serveur.'], 404);
         }
 
+        // nom du fichier téléchargé : sans / ni \ (sinon erreur), version simple en secours pour les vieux navigateurs
+        $nomTelechargement = str_replace(['/', '\\'], '-', $document->getNom())
+            . '.' . pathinfo($document->getFichier(), PATHINFO_EXTENSION);
+
         $reponse = new BinaryFileResponse($chemin);
         $reponse->setContentDisposition(
             ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            $document->getNom() . '.' . pathinfo($document->getFichier(), PATHINFO_EXTENSION)
+            $nomTelechargement,
+            preg_replace('/[^A-Za-z0-9._ -]/', '_', $nomTelechargement)
         );
 
         return $reponse;
