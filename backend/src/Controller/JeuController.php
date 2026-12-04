@@ -242,7 +242,20 @@ class JeuController extends AbstractController
         return $this->json(['message' => 'Signal reçu.']);
     }
 
-    // Liste des membres à défier (validés, sauf soi-même)
+    // Le membre clique sur "Se déconnecter" : hors ligne tout de suite, sans attendre la fin du délai
+    #[Route('/api/jeu/hors-ligne', name: 'api_jeu_hors_ligne', methods: ['POST'])]
+    public function passerHorsLigne(EntityManagerInterface $em): JsonResponse
+    {
+        /** @var Utilisateur $moi */
+        $moi = $this->getUser();
+        $moi->setDerniereActivite(null);
+        $em->flush();
+
+        return $this->json(['message' => 'Hors ligne.']);
+    }
+
+    // Liste des membres à défier : seulement les membres connectés (une partie se joue en direct).
+    // 'occupe' = déjà dans une partie, affiché grisé côté site.
     #[Route('/api/jeu/membres', name: 'api_jeu_membres', methods: ['GET'])]
     public function membresDisponibles(EntityManagerInterface $em): JsonResponse
     {
@@ -251,12 +264,15 @@ class JeuController extends AbstractController
 
         $membres = $em->getRepository(Utilisateur::class)->findAdversairesDisponibles($moi->getId());
 
+        $connectes = array_values(array_filter($membres, fn(Utilisateur $u) => $this->estEnLigne($u)));
+
         $resultat = array_map(fn(Utilisateur $u) => [
             'id' => $u->getId(),
             'nom' => $u->getNom(),
             'prenom' => $u->getPrenom(),
-            'en_ligne' => $this->estEnLigne($u),
-        ], $membres);
+            'en_ligne' => true,
+            'occupe' => $this->partieActivePour($u, $em) !== null,
+        ], $connectes);
 
         return $this->json($resultat);
     }
@@ -354,6 +370,11 @@ class JeuController extends AbstractController
 
         if ($adversaire->getId() === $moi->getId()) {
             return $this->json(['message' => 'Vous ne pouvez pas vous défier vous-même.'], 400);
+        }
+
+        // une partie se joue en direct : inutile d'inviter quelqu'un de hors ligne
+        if (!$adversaire->estEnLigne()) {
+            return $this->json(['message' => $adversaire->getPrenom() . ' n\'est pas connecté pour le moment.'], 409);
         }
 
         if ($this->partieActivePour($adversaire, $em)) {

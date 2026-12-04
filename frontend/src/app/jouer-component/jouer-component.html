@@ -13,7 +13,7 @@
 
     <!-- ========== Les 4 activités ========== -->
     <div class="activites">
-      <button type="button" class="carte-activite" (click)="modaleAdversaireOuverte = true">
+      <button type="button" class="carte-activite" (click)="ouvrirModaleAdversaire()">
         <span class="icone-activite">👥</span>
         <span class="titre-activite">Jouer contre quelqu'un</span>
         <span class="texte-activite">Propose une partie à un membre du club.</span>
@@ -49,10 +49,20 @@
               <summary>{{ texteAdversaireChoisi() }}</summary>
               <div class="menu-adversaire-options">
                 @for (m of membres; track m.id) {
-                  <div class="menu-adversaire-option" (click)="onAdversaireChange(m.id.toString(), menuAdversaire)">
-                    <span class="point-statut" [class.en-ligne]="m.en_ligne"></span>
-                    {{ m.prenom }} {{ m.nom }}
-                  </div>
+                  @if (m.occupe) {
+                    <div class="menu-adversaire-option option-occupee" aria-disabled="true">
+                      <span class="point-statut en-ligne"></span>
+                      {{ m.prenom }} {{ m.nom }}
+                      <span class="mention-occupe">en partie</span>
+                    </div>
+                  } @else {
+                    <div class="menu-adversaire-option" (click)="onAdversaireChange(m.id.toString(), menuAdversaire)">
+                      <span class="point-statut en-ligne"></span>
+                      {{ m.prenom }} {{ m.nom }}
+                    </div>
+                  }
+                } @empty {
+                  <div class="menu-adversaire-option option-occupee">Aucun membre connecté pour le moment.</div>
                 }
               </div>
             </details>

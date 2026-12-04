@@ -116,6 +116,6 @@ export class Header implements OnDestroy {
   }
 
   logout(): void {
-    this.authService.logout();
+    this.authService.deconnecter();
   }
 }

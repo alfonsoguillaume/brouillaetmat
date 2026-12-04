@@ -41,6 +41,10 @@ export class JouerComponent implements OnInit, OnDestroy {
 
     this.intervalId = setInterval(() => {
       this.chargerMaPartie(false);
+      // liste des adversaires à jour pendant que la fenêtre est ouverte
+      if (this.modaleAdversaireOuverte) {
+        this.chargerMembres();
+      }
     }, 3000);
 
     this.intervalChrono = setInterval(() => {
@@ -84,6 +88,11 @@ export class JouerComponent implements OnInit, OnDestroy {
     this.jeuService.membresDisponibles().subscribe({
       next: (data) => {
         this.membres = data;
+        // le membre choisi s'est déconnecté ou est entré en partie : on le retire du choix
+        const choisi = data.find(m => m.id.toString() === this.adversaireChoisi);
+        if (this.adversaireChoisi && (!choisi || choisi.occupe)) {
+          this.adversaireChoisi = '';
+        }
         this.cdr.detectChanges();
       }
     });
@@ -229,6 +238,12 @@ export class JouerComponent implements OnInit, OnDestroy {
   ];
   messageErreurProposition = '';
   propositionEnCours = false;
+
+  // ouvre la fenêtre avec une liste fraîche
+  ouvrirModaleAdversaire(): void {
+    this.chargerMembres();
+    this.modaleAdversaireOuverte = true;
+  }
 
   onAdversaireChange(valeur: string, menu: HTMLDetailsElement): void {
     this.adversaireChoisi = valeur;

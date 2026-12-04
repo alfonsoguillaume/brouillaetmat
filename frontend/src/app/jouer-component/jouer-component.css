@@ -484,3 +484,19 @@ select {
   cursor: pointer;
   font: inherit;
 }
+
+/* membre connecté mais déjà en partie : grisé, pas de choix possible */
+.menu-adversaire-option.option-occupee {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.menu-adversaire-option.option-occupee:hover {
+  background: none;
+}
+
+.mention-occupe {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-style: italic;
+}

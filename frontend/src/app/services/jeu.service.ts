@@ -7,6 +7,7 @@ export interface MembreJeu {
   nom: string;
   prenom: string;
   en_ligne: boolean;
+  occupe: boolean; // déjà dans une partie
 }
 
 export interface JoueurInfo {

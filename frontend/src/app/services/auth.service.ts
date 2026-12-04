@@ -121,6 +121,15 @@ export class AuthService {
     });
   }
 
+  // clic sur "Déconnexion" : on prévient le serveur avant de supprimer le jeton
+  // (l'appel part tout de suite avec le jeton, il a besoin d'être connecté)
+  deconnecter(): void {
+    if (localStorage.getItem('token')) {
+      this.http.post(`${this.apiUrl}/jeu/hors-ligne`, {}).subscribe({error: () => {}});
+    }
+    this.logout();
+  }
+
   logout(): void {
     // on supprime aussi le jeton de renouvellement côté serveur
     const refreshToken = localStorage.getItem('refresh_token');
