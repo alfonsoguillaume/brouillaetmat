@@ -48,7 +48,7 @@ class OrdinateurController extends AbstractController
     }
 
     // Fin de partie : le navigateur envoie les coups et le niveau joué, le serveur les rejoue,
-    // trouve lui-même le résultat, puis monte ou baisse le niveau par rapport à celui joué.
+    // trouve lui-même le résultat, puis monte ou baisse le niveau conseillé (voir règles plus bas).
     #[Route('/api/ordinateur/resultat', name: 'api_ordinateur_resultat', methods: ['POST'])]
     public function resultat(Request $request, EntityManagerInterface $em): JsonResponse
     {
@@ -104,17 +104,21 @@ class OrdinateurController extends AbstractController
             return $this->json(['message' => 'La partie n\'est pas terminée.'], 400);
         }
 
-        // le niveau de départ est celui joué, pas forcément celui qui était conseillé
-        $avant = $niveauJoue;
+        // le niveau conseillé de départ (pas forcément celui joué)
+        $avant = $this->niveauDe($moi, $em);
+
         if ($gagnant === 'nul') {
             $resultat = 'nul';
             $apres = $avant;
         } elseif ($gagnant === $couleur) {
             $resultat = 'victoire';
-            $apres = min(self::NIVEAU_MAX, $avant + 1);
+            // monte seulement si on a joué au niveau conseillé ou plus haut
+            $apres = $niveauJoue >= $avant ? min(self::NIVEAU_MAX, $niveauJoue + 1) : $avant;
         } else {
             $resultat = 'defaite';
-            $apres = max(1, $avant - 1);
+            // perdre contre un niveau plus haut que le conseillé ne fait pas baisser ;
+            // sinon on repart un cran sous le niveau perdu
+            $apres = $niveauJoue > $avant ? $avant : max(1, $niveauJoue - 1);
         }
 
         $moi->setNiveauOrdinateur($apres);
