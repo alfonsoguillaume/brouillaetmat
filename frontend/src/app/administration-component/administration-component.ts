@@ -5,9 +5,10 @@ import {AdminService, InscriptionEnAttente, Membre} from '../services/admin.serv
 import {AuthService} from '../services/auth.service';
 import {ArticleService} from '../services/article.service';
 import {RouterLink} from '@angular/router';
+import {ModaleDirective} from '../directives/modale.directive';
 
 @Component({
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [ModaleDirective, DatePipe, ReactiveFormsModule, RouterLink],
   selector: 'app-administration-component',
   styleUrl: './administration-component.css',
   templateUrl: './administration-component.html',
@@ -88,6 +89,7 @@ export class AdministrationComponent implements OnDestroy {
   articleForm: FormGroup = this.fb.group({
     titre: ['', Validators.required],
     contenu: ['', Validators.required],
+    photoDescription: [''],
   });
 
   estAdmin(): boolean {
@@ -364,6 +366,7 @@ export class AdministrationComponent implements OnDestroy {
   onPhotoArticleSelectionnee(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.photoArticleSelectionnee = input.files && input.files.length > 0 ? input.files[0] : null;
+    this.cdr.detectChanges();
   }
 
   publierArticle(): void {
@@ -388,9 +391,18 @@ export class AdministrationComponent implements OnDestroy {
     }
 
     const {titre, contenu} = this.articleForm.value;
+    const description = (this.articleForm.value.photoDescription ?? '').trim();
+
+    // la description de la photo est obligatoire
+    if (this.photoArticleSelectionnee && description === '') {
+      this.messagesErreursArticle = ['Décrivez la photo (pour les personnes qui ne la voient pas).'];
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.publicationEnCours = true;
 
-    this.articleService.creer(titre, contenu, this.photoArticleSelectionnee).subscribe({
+    this.articleService.creer(titre, contenu, this.photoArticleSelectionnee, description).subscribe({
       next: () => {
         this.publicationEnCours = false;
         this.fermerModaleArticle();

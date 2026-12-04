@@ -25,7 +25,7 @@
           <p class="liste-vide">Aucun résultat pour cette recherche.</p>
         }
         @for (ouvrage of ouvragesFiltres; track ouvrage.id) {
-          <div class="ligne-ouvrage" (click)="ouvrirModaleModifierOuvrage(ouvrage)">
+          <div class="ligne-ouvrage" appCliquable (click)="ouvrirModaleModifierOuvrage(ouvrage)">
             <div class="ligne-ouvrage-texte">
               <strong>{{ ouvrage.titre }}</strong>
               <span>{{ ouvrage.auteur }}</span>
@@ -140,7 +140,7 @@
 
   <!-- ========== Modale ajout / modification ouvrage ========== -->
   @if (modaleOuvrageOuverte) {
-    <div class="modale-overlay" (click)="fermerModaleOuvrage()">
+    <div class="modale-overlay" (click)="fermerModaleOuvrage()" appModale (appModaleFermer)="fermerModaleOuvrage()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>{{ ouvrageEnEdition ? "Modifier l'ouvrage" : "Ajouter un ouvrage" }}</h2>
 
@@ -183,7 +183,7 @@
 
   <!-- ========== Confirmation suppression ouvrage ========== -->
   @if (confirmationSuppressionOuvrage) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationSuppressionOuvrage()">
       <div class="confirmation-contenu">
         <p>Êtes-vous sûr de vouloir supprimer « {{ confirmationSuppressionOuvrage.titre }} » ? Cette action est
           irréversible.</p>
@@ -195,7 +195,7 @@
 
   <!-- ========== Confirmation retour ========== -->
   @if (confirmationRetourEnCours) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationRetour()">
       <div class="confirmation-contenu">
         <p>Confirmer le retour de « {{ confirmationRetourEnCours.ouvrage_titre }} » ?</p>
         <button (click)="confirmerRetour()">Oui</button>

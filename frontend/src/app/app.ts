@@ -11,4 +11,10 @@ import { Footer } from './footer/footer';
 })
 export class App {
   protected readonly title = signal('frontend');
+
+  // lien d'évitement : met le focus sur le contenu sans changer l'adresse
+  allerAuContenu(evenement: Event): void {
+    evenement.preventDefault();
+    document.getElementById('contenu')?.focus();
+  }
 }

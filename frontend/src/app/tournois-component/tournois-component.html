@@ -47,7 +47,7 @@
   }
 
   @if (demandeRecue; as demande) {
-    <div class="modale-overlay">
+    <div class="modale-overlay" appModale>
       <div class="modale-contenu">
         <h2>Match de tournoi</h2>
         <p>
@@ -68,7 +68,7 @@
   } @else {
     <div class="liste-tournois">
       @for (t of tournois; track t.id) {
-        <div class="ligne-tournoi" (click)="ouvrirDetail(t)">
+        <div class="ligne-tournoi" appCliquable (click)="ouvrirDetail(t)">
           <div class="ligne-tournoi-texte">
             <strong>{{ t.nom }}</strong>
             <span>{{ t.date | date:'dd/MM/yyyy' }} — {{ t.nombre_participants }} participant(s)</span>
@@ -89,7 +89,7 @@
   } @else {
     <div class="liste-tournois liste-archives">
       @for (t of tournoisArchive; track t.id) {
-        <div class="ligne-tournoi" (click)="ouvrirDetailArchive(t)">
+        <div class="ligne-tournoi" appCliquable (click)="ouvrirDetailArchive(t)">
           <div class="ligne-tournoi-texte">
             <strong>{{ t.nom }}</strong>
             <span>
@@ -109,7 +109,7 @@
 
   <!-- ========== Modale création ========== -->
   @if (modaleCreationOuverte) {
-    <div class="modale-overlay" (click)="fermerModaleCreation()">
+    <div class="modale-overlay" (click)="fermerModaleCreation()" appModale (appModaleFermer)="fermerModaleCreation()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>Créer un tournoi</h2>
 
@@ -144,7 +144,7 @@
 
   <!-- ========== Modale détail ========== -->
   @if (tournoiSelectionne; as tournoi) {
-    <div class="modale-overlay" (click)="fermerDetail()">
+    <div class="modale-overlay" (click)="fermerDetail()" appModale (appModaleFermer)="fermerDetail()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
 
         @if (!modeEditionInfos) {
@@ -360,7 +360,7 @@
 
   <!-- ========== Modale détail archive (annulé ou terminé) ========== -->
   @if (archiveSelectionnee; as archive) {
-    <div class="modale-overlay" (click)="fermerDetailArchive()">
+    <div class="modale-overlay" (click)="fermerDetailArchive()" appModale (appModaleFermer)="fermerDetailArchive()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>{{ archive.nom }}</h2>
         <p class="info-tournoi">
@@ -396,7 +396,7 @@
 
   <!-- ========== Modale annulation (motif obligatoire) ========== -->
   @if (modaleAnnulationOuverte) {
-    <div class="modale-overlay" (click)="fermerModaleAnnulation()">
+    <div class="modale-overlay" (click)="fermerModaleAnnulation()" appModale (appModaleFermer)="fermerModaleAnnulation()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>Annuler le tournoi</h2>
         <p>Le tournoi restera visible dans les archives avec le motif indiqué ci-dessous.</p>
@@ -420,7 +420,7 @@
 
   <!-- ========== Confirmation retrait participant ========== -->
   @if (confirmationRetraitEnCours; as participant) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationRetrait()">
       <div class="confirmation-contenu">
         <p>Retirer {{ participant.prenom }} {{ participant.nom }} de ce tournoi ?</p>
         <button (click)="confirmerRetrait()">Oui</button>
@@ -431,7 +431,7 @@
 
   <!-- ========== Confirmation lancement ========== -->
   @if (confirmationLancementEnCours) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationLancement()">
       <div class="confirmation-contenu">
         <p>Lancer ce tournoi ? Les inscriptions seront verrouillées, plus aucun membre ne pourra être ajouté ou
           retiré.</p>
@@ -443,7 +443,7 @@
 
   <!-- ========== Confirmation fin de tournoi ========== -->
   @if (confirmationTerminerEnCours) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationTerminer()">
       <div class="confirmation-contenu">
         <p>Terminer ce tournoi ? Le classement actuel deviendra définitif, et le tournoi sera déplacé dans
           l'archive.</p>

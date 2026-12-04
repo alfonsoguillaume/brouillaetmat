@@ -8,11 +8,13 @@ import {
   MembreLeger,
   Ouvrage,
 } from '../services/bibliotheque.service';
+import {ModaleDirective} from '../directives/modale.directive';
+import {CliquableDirective} from '../directives/cliquable.directive';
 
 @Component({
   selector: 'app-bibliotheque-component',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [ModaleDirective, CliquableDirective, DatePipe, ReactiveFormsModule],
   templateUrl: './bibliotheque-component.html',
   styleUrl: './bibliotheque-component.css',
 })

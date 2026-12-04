@@ -14,11 +14,13 @@ import {
 } from '../services/tournois.service';
 import {AuthService} from '../services/auth.service';
 import {JeuService} from '../services/jeu.service';
+import {ModaleDirective} from '../directives/modale.directive';
+import {CliquableDirective} from '../directives/cliquable.directive';
 
 @Component({
   selector: 'app-tournois-component',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [ModaleDirective, CliquableDirective, DatePipe, ReactiveFormsModule],
   templateUrl: './tournois-component.html',
   styleUrl: './tournois-component.css',
 })

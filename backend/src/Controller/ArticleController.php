@@ -66,11 +66,16 @@ class ArticleController extends AbstractController
 
         $fichierPhoto = $request->files->get('photo');
         if ($fichierPhoto) {
+            $description = $this->lireDescriptionPhoto($request);
+            if ($description instanceof JsonResponse) {
+                return $description;
+            }
             $resultat = $this->enregistrerPhoto($fichierPhoto, $slugger);
             if ($resultat instanceof JsonResponse) {
                 return $resultat;
             }
             $article->setPhoto($resultat);
+            $article->setPhotoDescription($description);
         }
 
         $em->persist($article);
@@ -104,6 +109,16 @@ class ArticleController extends AbstractController
         $article->setDateModification(new \DateTime());
 
         $fichierPhoto = $request->files->get('photo');
+
+        // description obligatoire dès qu'il y a une photo (nouvelle ou déjà là)
+        if ($fichierPhoto || $article->getPhoto()) {
+            $description = $this->lireDescriptionPhoto($request);
+            if ($description instanceof JsonResponse) {
+                return $description;
+            }
+            $article->setPhotoDescription($description);
+        }
+
         if ($fichierPhoto) {
             $resultat = $this->enregistrerPhoto($fichierPhoto, $slugger);
             if ($resultat instanceof JsonResponse) {
@@ -143,6 +158,7 @@ class ArticleController extends AbstractController
             'titre' => $article->getTitre(),
             'contenu' => $article->getContenu(),
             'photo' => $article->getPhoto(),
+            'photo_description' => $article->getPhotoDescription(),
             'date_creation' => $article->getDateCreation()->format('Y-m-d H:i:s'),
             'auteur' => $article->getAuteurId()?->getPrenom() . ' ' . $article->getAuteurId()?->getNom(),
             'modificateur' => $article->getModificateurId()
@@ -150,6 +166,21 @@ class ArticleController extends AbstractController
                 : null,
             'date_modification' => $article->getDateModification()?->format('Y-m-d H:i:s'),
         ];
+    }
+
+    // Lit la description de la photo : obligatoire, 255 caractères maximum
+    private function lireDescriptionPhoto(Request $request): string|JsonResponse
+    {
+        $description = trim((string) $request->request->get('photo_description', ''));
+
+        if ($description === '') {
+            return $this->json(['message' => 'La description de la photo est obligatoire.'], 400);
+        }
+        if (mb_strlen($description) > 255) {
+            return $this->json(['message' => 'La description de la photo ne doit pas dépasser 255 caractères.'], 400);
+        }
+
+        return $description;
     }
 
     // Valide et enregistre la photo, renvoie le nom généré ou une erreur

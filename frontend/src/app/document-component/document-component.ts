@@ -2,11 +2,13 @@ import {ChangeDetectorRef, Component, inject} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {DocumentAdmin, DocumentService, Dossier} from '../services/document.service';
+import {ModaleDirective} from '../directives/modale.directive';
+import {CliquableDirective} from '../directives/cliquable.directive';
 
 @Component({
   selector: 'app-document-component',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [ModaleDirective, CliquableDirective, DatePipe, ReactiveFormsModule],
   templateUrl: './document-component.html',
   styleUrl: './document-component.css',
 })

@@ -1,0 +1,22 @@
+
+/* Lien d'évitement : caché, visible seulement au clavier */
+.lien-evitement {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 10000;
+  padding: 0.6rem 1rem;
+  background-color: #2D302C;
+  color: #D9A24B;
+  border: 2px solid #D9A24B;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.lien-evitement:focus {
+  top: 0.5rem;
+}
+
+main:focus {
+  outline: none;
+}

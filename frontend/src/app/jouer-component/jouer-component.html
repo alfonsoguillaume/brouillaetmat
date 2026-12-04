@@ -39,7 +39,7 @@
     </div>
 
     @if (modaleAdversaireOuverte) {
-      <div class="confirmation-overlay" (click)="modaleAdversaireOuverte = false">
+      <div class="confirmation-overlay" (click)="modaleAdversaireOuverte = false" appModale (appModaleFermer)="modaleAdversaireOuverte = false">
         <div class="carte-proposition modale-carte" (click)="$event.stopPropagation()">
           <h3>Jouer contre quelqu'un</h3>
 
@@ -56,7 +56,7 @@
                       <span class="mention-occupe">en partie</span>
                     </div>
                   } @else {
-                    <div class="menu-adversaire-option" (click)="onAdversaireChange(m.id.toString(), menuAdversaire)">
+                    <div class="menu-adversaire-option" appCliquable="option" (click)="onAdversaireChange(m.id.toString(), menuAdversaire)">
                       <span class="point-statut en-ligne"></span>
                       {{ m.prenom }} {{ m.nom }}
                     </div>
@@ -223,7 +223,7 @@
   }
 
   @if (confirmationAnnulationEnCours) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationAnnulation()">
       <div class="confirmation-contenu">
         <p>Confirmer ?</p>
         <button (click)="confirmerAnnulation()">Oui</button>
@@ -233,7 +233,7 @@
   }
 
   @if (confirmationAbandonEnCours) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationAbandon()">
       <div class="confirmation-contenu">
         <p>Abandonner la partie ? Cette action compte comme une défaite.</p>
         <button (click)="confirmerAbandon()">Oui</button>
@@ -243,7 +243,7 @@
   }
 
   @if (maPartie?.nul_propose_par && !jaiProposeNul()) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale>
       <div class="confirmation-contenu">
         <p>🤝 L'adversaire propose une nulle. Acceptez-vous ?</p>
         <button (click)="repondreNul(true)">Accepter</button>
@@ -253,7 +253,7 @@
   }
 
   @if (maPartie?.statut === 'refusee' && maPartie?.je_suis_blanc) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="fermerMessageRefus()">
       <div class="confirmation-contenu">
         <p>{{ nomAdversaire() }} a refusé votre partie.</p>
         <button (click)="fermerMessageRefus()">OK</button>

@@ -110,6 +110,7 @@
     padding: 12px 16px;
     background-color: rgba(255, 255, 255, 0.05);
     border-radius: 8px;
+    color: #D9A24B; /* plus clair : contraste suffisant sur le fond de la vignette */
     text-align: center;
     width: 100%;
     font-size: 1.1rem;

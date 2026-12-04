@@ -5,7 +5,7 @@
   </a>
 
   <!-- Bouton Burger (masqué sur desktop via le CSS à venir) -->
-  <button class="menu-toggle" (click)="toggleMenu()" aria-label="Menu">
+  <button class="menu-toggle" (click)="toggleMenu()" aria-label="Menu" [attr.aria-expanded]="isMenuOpen">
     <span class="burger-icon">&#9776;</span>
     <span class="menu-text">Menu</span>
   </button>

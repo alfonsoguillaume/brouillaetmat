@@ -11,7 +11,7 @@
     <div class="liste-dossiers">
       @for (dossier of dossiers; track dossier.id) {
         <div class="ligne-dossier">
-          <span class="nom-dossier" (click)="ouvrirDossier(dossier)">
+          <span class="nom-dossier" appCliquable (click)="ouvrirDossier(dossier)">
             📁 {{ dossier.nom }} ({{ dossier.nombre_documents }})
           </span>
           <button class="btn-refuser" (click)="demanderConfirmationSuppressionDossier(dossier)">Supprimer</button>
@@ -51,7 +51,7 @@
 
   <!-- ========== Modale : contenu d'un dossier ========== -->
   @if (dossierSelectionne; as dossier) {
-    <div class="modale-overlay" (click)="fermerDossier()">
+    <div class="modale-overlay" (click)="fermerDossier()" appModale (appModaleFermer)="fermerDossier()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>📁 {{ dossier.nom }}</h2>
 
@@ -93,7 +93,7 @@
 
   <!-- ========== Modale : ajouter un document ========== -->
   @if (modaleAjoutOuverte) {
-    <div class="modale-overlay" (click)="fermerModaleAjout()">
+    <div class="modale-overlay" (click)="fermerModaleAjout()" appModale (appModaleFermer)="fermerModaleAjout()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>Ajouter un document</h2>
 
@@ -115,11 +115,11 @@
             <details class="menu-dossier" #menuDossier>
               <summary>{{ texteDossierChoisiPourAjout() }}</summary>
               <div class="menu-dossier-options">
-                <div class="menu-dossier-option" (click)="onDossierAjoutChange('', menuDossier)">
+                <div class="menu-dossier-option" appCliquable="option" (click)="onDossierAjoutChange('', menuDossier)">
                   Racine (aucun dossier)
                 </div>
                 @for (d of dossiers; track d.id) {
-                  <div class="menu-dossier-option" (click)="onDossierAjoutChange(d.id.toString(), menuDossier)">
+                  <div class="menu-dossier-option" appCliquable="option" (click)="onDossierAjoutChange(d.id.toString(), menuDossier)">
                     📁 {{ d.nom }}
                   </div>
                 }
@@ -148,7 +148,7 @@
 
   <!-- ========== Modale : créer un dossier ========== -->
   @if (modaleDossierOuverte) {
-    <div class="modale-overlay" (click)="fermerModaleDossier()">
+    <div class="modale-overlay" (click)="fermerModaleDossier()" appModale (appModaleFermer)="fermerModaleDossier()">
       <div class="modale-contenu" (click)="$event.stopPropagation()">
         <h2>Créer un dossier</h2>
 
@@ -171,7 +171,7 @@
 
   <!-- ========== Confirmation suppression document ========== -->
   @if (confirmationSuppressionEnCours) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationSuppression()">
       <div class="confirmation-contenu">
         <p>Êtes-vous sûr de vouloir supprimer « {{ confirmationSuppressionEnCours.nom }} » ? Cette action est
           irréversible.</p>
@@ -183,7 +183,7 @@
 
   <!-- ========== Confirmation suppression dossier (cascade) ========== -->
   @if (confirmationSuppressionDossierEnCours; as dossierASupprimer) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationSuppressionDossier()">
       <div class="confirmation-contenu">
         @if (messageErreurSuppressionDossier) {
           <p class="erreur">{{ messageErreurSuppressionDossier }}</p>

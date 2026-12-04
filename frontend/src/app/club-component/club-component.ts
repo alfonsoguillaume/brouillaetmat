@@ -4,13 +4,14 @@ import {CommonModule} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {AuthService} from '../services/auth.service';
 import {Article, ArticleService} from '../services/article.service';
+import {ModaleDirective} from '../directives/modale.directive';
 
 const BASE_URL_PHOTOS = `${API_URL}/uploads/articles/`;
 
 @Component({
   selector: 'app-club-component',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ModaleDirective, CommonModule, ReactiveFormsModule],
   templateUrl: './club-component.html',
   styleUrl: './club-component.css'
 })
@@ -85,12 +86,14 @@ export class ClubComponent {
 
   modeEdition = signal<boolean>(false);
   photoEditionSelectionnee: File | null = null;
+  photoEditionChoisie = signal<boolean>(false); // pour réafficher le formulaire
   messagesErreursEdition: string[] = [];
   publicationEnCours = false;
 
   editionForm: FormGroup = this.fb.group({
     titre: ['', Validators.required],
     contenu: ['', Validators.required],
+    photoDescription: [''],
   });
 
   passerEnModeEdition(): void {
@@ -102,8 +105,10 @@ export class ClubComponent {
     this.editionForm.setValue({
       titre: article.titre,
       contenu: article.contenu,
+      photoDescription: article.photo_description ?? '',
     });
     this.photoEditionSelectionnee = null;
+    this.photoEditionChoisie.set(false);
     this.messagesErreursEdition = [];
     this.modeEdition.set(true);
   }
@@ -115,6 +120,7 @@ export class ClubComponent {
   onPhotoEditionSelectionnee(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.photoEditionSelectionnee = input.files && input.files.length > 0 ? input.files[0] : null;
+    this.photoEditionChoisie.set(this.photoEditionSelectionnee !== null);
   }
 
   enregistrerModification(): void {
@@ -138,9 +144,17 @@ export class ClubComponent {
     }
 
     const {titre, contenu} = this.editionForm.value;
+    const description = (this.editionForm.value.photoDescription ?? '').trim();
+
+    // la description est obligatoire dès qu'il y a une photo (déjà là ou nouvelle)
+    if ((article.photo || this.photoEditionSelectionnee) && description === '') {
+      this.messagesErreursEdition = ['Décrivez la photo (pour les personnes qui ne la voient pas).'];
+      return;
+    }
+
     this.publicationEnCours = true;
 
-    this.articleService.modifier(article.id, titre, contenu, this.photoEditionSelectionnee).subscribe({
+    this.articleService.modifier(article.id, titre, contenu, this.photoEditionSelectionnee, description).subscribe({
       next: () => {
         this.publicationEnCours = false;
         this.fermerModale();

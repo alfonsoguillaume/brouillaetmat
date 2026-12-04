@@ -3,11 +3,13 @@ import {FormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {ClassementEntry, JeuService, MembreJeu, PartieActive} from '../services/jeu.service';
 import {PlateauComponent} from '../plateau-component/plateau-component';
+import {ModaleDirective} from '../directives/modale.directive';
+import {CliquableDirective} from '../directives/cliquable.directive';
 
 @Component({
   selector: 'app-jouer-component',
   standalone: true,
-  imports: [FormsModule, RouterLink, PlateauComponent],
+  imports: [ModaleDirective, CliquableDirective, FormsModule, RouterLink, PlateauComponent],
   templateUrl: './jouer-component.html',
   styleUrl: './jouer-component.css',
 })

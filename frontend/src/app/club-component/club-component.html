@@ -7,7 +7,7 @@
       <article class="article-card" (click)="ouvrirModale(article)">
         @if (urlPhoto(article); as photo) {
           <div class="image-wrapper" [class.flou]="!authService.isLoggedIn()">
-            <img [src]="photo" [alt]="article.titre">
+            <img [src]="photo" [alt]="article.photo_description || article.titre">
             @if (!authService.isLoggedIn()) {
               <span class="badge-restreint">Connexion requise</span>
             }
@@ -53,16 +53,16 @@
 
   <!-- Modale d'affichage / édition de l'article -->
   @if (articleSelectionne(); as article) {
-    <div class="modal-overlay" (click)="fermerModale()">
+    <div class="modal-overlay" (click)="fermerModale()" appModale (appModaleFermer)="fermerModale()">
       <div class="modal-content" (click)="$event.stopPropagation()">
-        <button type="button" class="btn-close" (click)="fermerModale()">×</button>
+        <button type="button" class="btn-close" aria-label="Fermer" (click)="fermerModale()">×</button>
 
         @if (!modeEdition()) {
           <h2>{{ article.titre }}</h2>
 
           @if (urlPhoto(article); as photo) {
             <div class="modal-image-wrapper" [class.flou]="!authService.isLoggedIn()">
-              <img [src]="photo" [alt]="article.titre">
+              <img [src]="photo" [alt]="article.photo_description || article.titre">
             </div>
           }
 
@@ -95,6 +95,14 @@
                      (change)="onPhotoEditionSelectionnee($event)">
             </div>
 
+            @if (articleSelectionne()?.photo || photoEditionChoisie()) {
+              <div class="form-group">
+                <label class="label" for="ePhotoDescription">Description de la photo*</label>
+                <input type="text" id="ePhotoDescription" formControlName="photoDescription" maxlength="255"
+                       placeholder="Ex : Deux joueurs devant un échiquier">
+              </div>
+            }
+
             @if (messagesErreursEdition.length > 0) {
               <div class="erreur">
                 @for (msg of messagesErreursEdition; track msg) {
@@ -115,7 +123,7 @@
   }
 
   @if (confirmationSuppressionEnCours()) {
-    <div class="confirmation-overlay">
+    <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationSuppression()">
       <div class="confirmation-contenu">
         <p>Êtes-vous sûr de vouloir supprimer définitivement cet article ? Cette action est irréversible.</p>
         <button (click)="confirmerSuppression()">Oui</button>

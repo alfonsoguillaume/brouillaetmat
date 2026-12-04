@@ -1,3 +1,36 @@
+/* Police Lobster Two hébergée sur le site (pas de Google) */
+@font-face {
+  font-family: 'Lobster Two';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/lobster-two-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lobster Two';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/lobster-two-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lobster Two';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/lobster-two-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lobster Two';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/lobster-two-latin-700-italic.woff2') format('woff2');
+}
+
 * {
   box-sizing: border-box;
 }
@@ -61,8 +94,13 @@ input {
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
+/* Contour visible quand on navigue au clavier (rien de changé à la souris) */
+:focus-visible:not(input):not(textarea) {
+  outline: 2px solid #D9A24B;
+  outline-offset: 2px;
+}
+
 input:focus {
-  outline: none;
   border-color: #CE865A;
   background-color: rgba(255, 255, 255, 0.12);
 }

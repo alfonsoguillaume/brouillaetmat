@@ -23,6 +23,10 @@ class Article
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $photo = null;
 
+    // texte alternatif de la photo (accessibilité)
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $photo_description = null;
+
     #[ORM\Column]
     private ?\DateTime $date_creation = null;
 
@@ -81,6 +85,18 @@ class Article
     public function setPhoto(?string $photo): static
     {
         $this->photo = $photo;
+
+        return $this;
+    }
+
+    public function getPhotoDescription(): ?string
+    {
+        return $this->photo_description;
+    }
+
+    public function setPhotoDescription(?string $photo_description): static
+    {
+        $this->photo_description = $photo_description;
 
         return $this;
     }

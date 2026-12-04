@@ -14,7 +14,7 @@
 }
 
 @if (modaleOuverte) {
-  <div class="modale-overlay" (click)="fermerModale()">
+  <div class="modale-overlay" (click)="fermerModale()" appModale (appModaleFermer)="fermerModale()">
     <div class="modale-contenu" (click)="$event.stopPropagation()">
       <h2>Inscriptions en attente</h2>
 
@@ -47,7 +47,7 @@
 }
 
 @if (confirmationEnCours) {
-  <div class="confirmation-overlay">
+  <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmation()">
     <div class="confirmation-contenu">
       @if (confirmationEnCours.action === 'valider') {
         <p>Êtes-vous sûr de vouloir l'ajouter au site ?</p>
@@ -94,7 +94,7 @@
 }
 
 @if (membreSelectionne) {
-  <div class="modale-overlay" (click)="fermerModaleMembre()">
+  <div class="modale-overlay" (click)="fermerModaleMembre()" appModale (appModaleFermer)="fermerModaleMembre()">
     <div class="modale-contenu" (click)="$event.stopPropagation()">
       <h2>Modifier {{ membreSelectionne.pseudo }}</h2>
 
@@ -184,7 +184,7 @@
 }
 
 @if (confirmationRoleEnCours && membreSelectionne) {
-  <div class="confirmation-overlay">
+  <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationRole()">
     <div class="confirmation-contenu">
       <p>Êtes-vous sûr de vouloir changer le rôle de {{ membreSelectionne.pseudo }} en « {{ roleChoisi }} » ?</p>
       <button (click)="confirmerChangementRole()">Oui</button>
@@ -194,7 +194,7 @@
 }
 
 @if (confirmationBlocageEnCours) {
-  <div class="confirmation-overlay">
+  <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationBlocage()">
     <div class="confirmation-contenu">
       @if (confirmationBlocageEnCours.action === 'bloquer') {
         <p>Êtes-vous sûr de vouloir bloquer ce compte ? La personne ne pourra plus se connecter.</p>
@@ -208,7 +208,7 @@
 }
 
 @if (confirmationSuppressionEnCours) {
-  <div class="confirmation-overlay">
+  <div class="confirmation-overlay" appModale (appModaleFermer)="annulerConfirmationSuppression()">
     <div class="confirmation-contenu">
       <p>Êtes-vous sûr de vouloir supprimer définitivement le compte de {{ confirmationSuppressionEnCours.pseudo }} ?
         Cette action est irréversible.</p>
@@ -219,7 +219,7 @@
 }
 
 @if (modaleArticleOuverte) {
-  <div class="modale-overlay" (click)="fermerModaleArticle()">
+  <div class="modale-overlay" (click)="fermerModaleArticle()" appModale (appModaleFermer)="fermerModaleArticle()">
     <div class="modale-contenu" (click)="$event.stopPropagation()">
       <h2>Écrire un article</h2>
 
@@ -240,6 +240,14 @@
           <input type="file" id="aPhoto" accept="image/jpeg,image/png,image/webp"
                  (change)="onPhotoArticleSelectionnee($event)">
         </div>
+
+        @if (photoArticleSelectionnee) {
+          <div class="form-group">
+            <label class="label" for="aPhotoDescription">Description de la photo*</label>
+            <input type="text" id="aPhotoDescription" formControlName="photoDescription" maxlength="255"
+                   placeholder="Ex : Deux joueurs devant un échiquier">
+          </div>
+        }
 
         @if (messagesErreursArticle.length > 0) {
           <div class="erreur">
