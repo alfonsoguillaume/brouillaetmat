@@ -23,6 +23,8 @@ export class OrdinateurComponent implements OnInit, OnDestroy {
   // niveau conseillé (gardé par le serveur) et niveau choisi pour la partie
   niveau = signal(0);
   niveauChoisi = signal(0);
+  // niveau contre lequel la partie vient d'être jouée (pour le message de fin)
+  niveauJoue = signal(0);
   niveauMax = signal(10);
   jeSuisBlanc = signal(true);
   monTour = signal(false);
@@ -149,6 +151,7 @@ export class OrdinateurComponent implements OnInit, OnDestroy {
     this.enregistrement.set(true);
 
     const couleur = this.jeSuisBlanc() ? 'blanc' : 'noir';
+    this.niveauJoue.set(this.niveauChoisi());
     this.ordinateurService.resultat(couleur, this.coupsUci, abandon, this.niveauChoisi()).subscribe({
       next: (reponse) => {
         this.resultat.set(reponse);
@@ -182,13 +185,11 @@ export class OrdinateurComponent implements OnInit, OnDestroy {
     if (r.niveau_apres < r.niveau_avant) {
       return `L'ordinateur redescend au niveau ${r.niveau_apres}.`;
     }
-    if (r.resultat === 'victoire') {
+    // niveau inchangé : le message spécial seulement si on a vraiment battu le niveau maximum
+    if (r.resultat === 'victoire' && this.niveauJoue() === this.niveauMax()) {
       return `Tu as battu le niveau maximum !`;
     }
-    if (r.resultat === 'defaite') {
-      return `L'ordinateur reste au niveau ${r.niveau_apres}, le plus facile.`;
-    }
-    return `Le niveau ne change pas (${r.niveau_apres}).`;
+    return `L'ordinateur reste au niveau ${r.niveau_apres}.`;
   }
 
   rejouer(): void {
