@@ -53,7 +53,7 @@ class MotDePasseOublieController extends AbstractController
         }
 
         $token = $generateurTokenService->generer();
-        $utilisateur->setTokenReinitialisation($token);
+        $utilisateur->setTokenReinitialisation($generateurTokenService->hacher($token));
         $utilisateur->setTokenReinitialisationExpireLe((new \DateTime())->modify('+1 hour'));
         $em->flush();
 
@@ -89,10 +89,11 @@ class MotDePasseOublieController extends AbstractController
         EntityManagerInterface      $em,
         UserPasswordHasherInterface $passwordHasher,
         PolitiqueMotDePasseService  $politiqueMotDePasseService,
-        RevokeRefreshTokenManagerInterface $jetonsRenouvellement
+        RevokeRefreshTokenManagerInterface $jetonsRenouvellement,
+        GenerateurTokenService      $generateurTokenService
     ): JsonResponse
     {
-        $utilisateur = $em->getRepository(Utilisateur::class)->findOneBy(['token_reinitialisation' => $token]);
+        $utilisateur = $em->getRepository(Utilisateur::class)->findOneBy(['token_reinitialisation' => $generateurTokenService->hacher($token)]);
 
         if (!$utilisateur) {
             return $this->json(['message' => 'Lien invalide ou déjà utilisé.'], 404);

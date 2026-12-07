@@ -10,8 +10,14 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 class UtilisateurChecker implements UserCheckerInterface
 {
-    // Appelée avant de vérifier le mot de passe, bloque les comptes pas encore validés
+    // Appelée avant de vérifier le mot de passe : rien ici, sinon un mauvais mot de passe
+    // révélerait l'état du compte (bloqué, en attente)
     public function checkPreAuth(UserInterface $user): void
+    {
+    }
+
+    // Appelée après le mot de passe (ou le jeton) vérifié : bloque les comptes pas validés
+    public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
     {
         if (!$user instanceof Utilisateur) {
             return;
@@ -32,10 +38,5 @@ class UtilisateurChecker implements UserCheckerInterface
                 'Votre inscription est en attente de validation par un administrateur.'
             );
         }
-    }
-
-    // Appelée après authentification réussie, rien à faire ici mais obligatoire (interface)
-    public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
-    {
     }
 }

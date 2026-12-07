@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Service\EmailUniciteService;
 use App\Service\GenerateurTokenService;
+use App\Service\LimiteurAppelsService;
 use App\Service\LongueurTexteService;
 use App\Service\NotificationEmailService;
 use App\Service\PolitiqueMotDePasseService;
@@ -17,6 +18,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 
 class ProfilController extends AbstractController
@@ -96,7 +98,9 @@ class ProfilController extends AbstractController
         EntityManagerInterface      $em,
         UserPasswordHasherInterface $passwordHasher,
         PolitiqueMotDePasseService  $politiqueMotDePasseService,
-        RevokeRefreshTokenManagerInterface $jetonsRenouvellement
+        RevokeRefreshTokenManagerInterface $jetonsRenouvellement,
+        LimiteurAppelsService       $limiteurAppelsService,
+        #[Autowire(service: 'limiter.verification_mot_de_passe')] RateLimiterFactory $verificationMotDePasseLimiter
     ): JsonResponse
     {
         /** @var Utilisateur $utilisateur */
@@ -105,6 +109,11 @@ class ProfilController extends AbstractController
 
         if (empty($data['mot_de_passe_actuel']) || empty($data['nouveau_mot_de_passe'])) {
             return $this->json(['message' => 'Merci de remplir l\'ancien et le nouveau mot de passe.'], 400);
+        }
+
+        // limite les essais du mot de passe actuel (par membre)
+        if ($limiteurAppelsService->depasse($verificationMotDePasseLimiter, (string) $utilisateur->getId())) {
+            return $this->json(['message' => 'Trop de tentatives. Réessayez dans quelques minutes.'], 429);
         }
 
         if (!$passwordHasher->isPasswordValid($utilisateur, $data['mot_de_passe_actuel'])) {
@@ -144,6 +153,8 @@ class ProfilController extends AbstractController
         EmailUniciteService         $emailUniciteService,
         GenerateurTokenService      $generateurTokenService,
         LongueurTexteService        $longueurTexteService,
+        LimiteurAppelsService       $limiteurAppelsService,
+        #[Autowire(service: 'limiter.verification_mot_de_passe')] RateLimiterFactory $verificationMotDePasseLimiter,
         #[Autowire('%app.frontend_url%')] string $urlSite
     ): JsonResponse
     {
@@ -153,6 +164,11 @@ class ProfilController extends AbstractController
 
         if (empty($data['mot_de_passe_actuel']) || empty($data['nouvel_email'])) {
             return $this->json(['message' => 'Le mot de passe actuel et le nouvel email sont obligatoires.'], 400);
+        }
+
+        // limite les essais du mot de passe actuel (par membre)
+        if ($limiteurAppelsService->depasse($verificationMotDePasseLimiter, (string) $utilisateur->getId())) {
+            return $this->json(['message' => 'Trop de tentatives. Réessayez dans quelques minutes.'], 429);
         }
 
         $erreurLongueur = $longueurTexteService->erreur($data, ['mot_de_passe_actuel' => 255, 'nouvel_email' => 191]);
@@ -181,7 +197,7 @@ class ProfilController extends AbstractController
         $token = $generateurTokenService->generer();
 
         $utilisateur->setNouvelEmailEnAttente($nouvelEmail);
-        $utilisateur->setTokenChangementEmail($token);
+        $utilisateur->setTokenChangementEmail($generateurTokenService->hacher($token));
         $utilisateur->setTokenChangementEmailExpireLe((new \DateTime())->modify('+1 hour'));
 
         $em->flush();
@@ -224,9 +240,9 @@ class ProfilController extends AbstractController
     // Confirme le changement d'email via le lien reçu, c'est ici que ça change vraiment.
     // Route publique (lien cliqué depuis la boîte mail), le jeton sert de preuve d'identité
     #[Route('/api/profil/confirmer-email/{token}', name: 'api_profil_confirmer_email', methods: ['POST'])]
-    public function confirmerChangementEmail(string $token, EntityManagerInterface $em): JsonResponse
+    public function confirmerChangementEmail(string $token, EntityManagerInterface $em, GenerateurTokenService $generateurTokenService): JsonResponse
     {
-        $utilisateur = $em->getRepository(Utilisateur::class)->findOneBy(['token_changement_email' => $token]);
+        $utilisateur = $em->getRepository(Utilisateur::class)->findOneBy(['token_changement_email' => $generateurTokenService->hacher($token)]);
 
         if (!$utilisateur) {
             return $this->json(['message' => 'Lien invalide ou déjà utilisé.'], 404);

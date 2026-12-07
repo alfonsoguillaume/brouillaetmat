@@ -28,6 +28,9 @@ DirectoryIndex index.php
     RewriteCond %{REQUEST_URI}::$0 ^(/.+)/(.*)::\2$
     RewriteRule .* - [E=BASE:%1]
 
+    # Aucun fichier PHP ne s'exécute dans le dossier des photos envoyées
+    RewriteRule ^uploads/.*\.(php[0-9]?|phtml|phar)(/|$) - [F,NC,L]
+
     # Garde l'en-tête Authorization (le jeton de connexion)
     RewriteCond %{HTTP:Authorization} .+
     RewriteRule ^ - [E=HTTP_AUTHORIZATION:%0]

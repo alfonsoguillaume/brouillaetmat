@@ -1,9 +1,15 @@
 import {HttpInterceptorFn} from '@angular/common/http';
 import {inject, Injector} from '@angular/core';
 import {catchError, switchMap, throwError} from 'rxjs';
+import {API_URL} from '../api.config';
 import {AuthService} from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // le jeton ne part que vers notre API, jamais vers un autre site
+  if (!req.url.startsWith(API_URL)) {
+    return next(req);
+  }
+
   // pris au dernier moment : AuthService fait lui-même des requêtes, ça créerait une boucle
   const injector = inject(Injector);
 

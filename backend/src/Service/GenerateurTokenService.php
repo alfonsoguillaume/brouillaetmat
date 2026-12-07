@@ -9,4 +9,11 @@ class GenerateurTokenService
     {
         return bin2hex(random_bytes(32));
     }
+
+    // empreinte du jeton (calcul à sens unique) : c'est elle qui est gardée en base,
+    // le jeton lui-même n'existe que dans l'email
+    public function hacher(string $token): string
+    {
+        return hash('sha256', $token);
+    }
 }
