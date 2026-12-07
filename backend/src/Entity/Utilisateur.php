@@ -77,7 +77,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     private ?\DateTime $derniere_activite = null;
 
     // compte technique (créé via app:creer-compte-technique), invisible partout pour les membres
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $compte_technique = false;
 
     // niveau du joueur contre l'ordinateur (1 à 10), null = pas encore joué
